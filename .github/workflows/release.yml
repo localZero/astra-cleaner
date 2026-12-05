@@ -2,9 +2,11 @@ name: Release
 
 # Envie uma tag (ex.: git tag v1.7.1 && git push --tags) e a release sai sozinha:
 # AstraCleaner-vX.Y.Z.zip + AstraCleaner.ps1 + SHA256SUMS.txt, com as notas do CHANGELOG.
+# Também dá para rodar na mão: Actions > Release > Run workflow (cria a tag a partir do VERSION).
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -19,7 +21,7 @@ jobs:
         shell: pwsh
         run: |
           $v = (Get-Content VERSION -Raw).Trim()
-          if ("v$v" -ne '${{ github.ref_name }}') { throw "O arquivo VERSION ($v) não bate com a tag ${{ github.ref_name }}." }
+          if ('${{ github.ref_type }}' -eq 'tag' -and "v$v" -ne '${{ github.ref_name }}') { throw "O arquivo VERSION ($v) não bate com a tag ${{ github.ref_name }}." }
 
       - name: Gerar o AstraCleaner.ps1
         shell: powershell
@@ -56,4 +58,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $v = (Get-Content VERSION -Raw).Trim()
-          gh release create '${{ github.ref_name }}' "AstraCleaner-v$v.zip" AstraCleaner.ps1 SHA256SUMS.txt --title "Astra Cleaner v$v" --notes-file notes.md
+          gh release create "v$v" "AstraCleaner-v$v.zip" AstraCleaner.ps1 SHA256SUMS.txt --target '${{ github.sha }}' --title "Astra Cleaner v$v" --notes-file notes.md
