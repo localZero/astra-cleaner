@@ -38,6 +38,7 @@ jobs:
         shell: pwsh
         run: |
           Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
-          $r = Invoke-ScriptAnalyzer -Path src -Recurse -Severity Error
+          # Test-Connection com 1.1.1.1 (teste de ping) é proposital
+          $r = Invoke-ScriptAnalyzer -Path src -Recurse -Severity Error -ExcludeRule PSAvoidUsingComputerNameHardcoded
           $r | ForEach-Object { Write-Host "::error file=$($_.ScriptName),line=$($_.Line)::$($_.RuleName): $($_.Message)" }
           if ($r) { exit 1 }
