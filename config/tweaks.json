@@ -1,0 +1,2906 @@
+﻿{
+  "version": 1,
+  "categories": [
+    "Desempenho",
+    "Jogos",
+    "Sistema",
+    "Privacidade",
+    "Interface",
+    "Rede",
+    "Cuidado",
+    "Correções",
+    "Extremo"
+  ],
+  "tweaks": [
+    {
+      "id": "power-ultimate",
+      "name": "Plano de energia Desempenho Máximo",
+      "category": "Desempenho",
+      "description": "Cria e ativa um plano 'Astra Desempenho Máximo' (baseado no Ultimate Performance). Evita que a CPU reduza o clock. Em notebooks, gasta mais bateria. Desfazer volta exatamente ao plano que estava ativo antes.",
+      "impact": "Alto",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "special": "powerplan"
+    },
+    {
+      "id": "hibernation-off",
+      "name": "Desativar hibernação (libera espaço em disco)",
+      "category": "Desempenho",
+      "description": "Remove o arquivo hiberfil.sys (geralmente vários GB) e desativa a Inicialização Rápida. Não use se você hiberna o PC/notebook.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "special": "hibernation"
+    },
+    {
+      "id": "background-apps",
+      "name": "Bloquear apps da Store em segundo plano",
+      "category": "Desempenho",
+      "description": "Impede que apps UWP/Store fiquem rodando em segundo plano consumindo RAM e CPU. Apps comuns (.exe) não são afetados.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications",
+          "name": "GlobalUserDisabled",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "BackgroundAppGlobalToggle",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "startup-delay",
+      "name": "Remover atraso de inicialização dos programas",
+      "category": "Desempenho",
+      "description": "O Windows atrasa propositalmente os programas de inicialização. Isso faz eles abrirem logo após o login.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize",
+          "name": "StartupDelayInMSec",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "sysmain-manual",
+      "name": "SysMain (Superfetch) em manual",
+      "category": "Desempenho",
+      "description": "Reduz uso de disco em segundo plano em PCs com HD lento ou pouca RAM. Em SSD rápido o ganho é pequeno e o primeiro carregamento de apps pode ficar um pouco mais lento.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "services": [
+        {
+          "name": "SysMain",
+          "startup": "Manual"
+        }
+      ]
+    },
+    {
+      "id": "search-indexing-manual",
+      "name": "Indexação de pesquisa em manual",
+      "category": "Desempenho",
+      "description": "Para o indexador do Windows Search, que usa disco e CPU. A pesquisa de arquivos no Explorer fica mais lenta.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "services": [
+        {
+          "name": "WSearch",
+          "startup": "Manual"
+        }
+      ]
+    },
+    {
+      "id": "services-manual",
+      "name": "Serviços pouco usados em manual",
+      "category": "Desempenho",
+      "description": "Coloca em Manual (inicia só quando necessário) serviços que raramente são usados: Mapas offline, Assistente de Compatibilidade, Rastreamento de Links, Demonstração de varejo e Fax.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "services": [
+        {
+          "name": "MapsBroker",
+          "startup": "Manual"
+        },
+        {
+          "name": "PcaSvc",
+          "startup": "Manual"
+        },
+        {
+          "name": "TrkWks",
+          "startup": "Manual"
+        },
+        {
+          "name": "RetailDemo",
+          "startup": "Manual"
+        },
+        {
+          "name": "Fax",
+          "startup": "Manual"
+        }
+      ]
+    },
+    {
+      "id": "game-dvr",
+      "name": "Desativar Game DVR (gravação em segundo plano)",
+      "category": "Jogos",
+      "description": "Desliga a gravação contínua da Xbox Game Bar, que custa FPS. Capturas manuais pelo Game Bar deixam de funcionar.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\System\\GameConfigStore",
+          "name": "GameDVR_Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
+          "name": "AppCaptureEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR",
+          "name": "AllowGameDVR",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "game-priority",
+      "name": "Prioridade de CPU/GPU para jogos (MMCSS)",
+      "category": "Jogos",
+      "description": "Ajusta o agendador multimídia para reservar menos CPU a tarefas de fundo e dar prioridade alta a jogos.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile",
+          "name": "SystemResponsiveness",
+          "type": "DWord",
+          "value": 10
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games",
+          "name": "GPU Priority",
+          "type": "DWord",
+          "value": 8
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games",
+          "name": "Priority",
+          "type": "DWord",
+          "value": 6
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games",
+          "name": "Scheduling Category",
+          "type": "String",
+          "value": "High"
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games",
+          "name": "SFIO Priority",
+          "type": "String",
+          "value": "High"
+        }
+      ]
+    },
+    {
+      "id": "hags",
+      "name": "Agendamento de GPU acelerado por hardware",
+      "category": "Jogos",
+      "description": "Ativa o HAGS, que pode reduzir latência em GPUs recentes (NVIDIA GTX 1000+ / AMD RX 5000+). Em GPUs antigas não tem efeito.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers",
+          "name": "HwSchMode",
+          "type": "DWord",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "mouse-accel",
+      "name": "Desativar aceleração do mouse",
+      "category": "Jogos",
+      "description": "Desliga 'Aumentar precisão do ponteiro'. A mira fica 1:1 com o movimento físico do mouse.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Control Panel\\Mouse",
+          "name": "MouseSpeed",
+          "type": "String",
+          "value": "0"
+        },
+        {
+          "path": "HKCU\\Control Panel\\Mouse",
+          "name": "MouseThreshold1",
+          "type": "String",
+          "value": "0"
+        },
+        {
+          "path": "HKCU\\Control Panel\\Mouse",
+          "name": "MouseThreshold2",
+          "type": "String",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "fast-startup-off",
+      "name": "Desativar Inicialização Rápida",
+      "category": "Sistema",
+      "description": "Faz o desligar ser um desligamento completo. Resolve vários problemas de drivers e atualizações; o boot pode ficar alguns segundos mais lento.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power",
+          "name": "HiberbootEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "error-reporting",
+      "name": "Desativar Relatório de Erros do Windows",
+      "category": "Sistema",
+      "description": "Para de coletar e enviar relatórios de falha para a Microsoft (economiza disco e CPU após travamentos).",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting",
+          "name": "Disabled",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "services": [
+        {
+          "name": "WerSvc",
+          "startup": "Manual"
+        }
+      ]
+    },
+    {
+      "id": "telemetry",
+      "name": "Reduzir telemetria",
+      "category": "Privacidade",
+      "description": "Coloca a telemetria no mínimo permitido pela edição, desativa o serviço DiagTrack e as tarefas agendadas de coleta (Compatibility Appraiser, CEIP).",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+          "name": "AllowTelemetry",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+          "name": "DoNotShowFeedbackNotifications",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Siuf\\Rules",
+          "name": "NumberOfSIUFInPeriod",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "services": [
+        {
+          "name": "DiagTrack",
+          "startup": "Disabled"
+        }
+      ],
+      "tasks": [
+        {
+          "path": "\\Microsoft\\Windows\\Application Experience\\",
+          "name": "Microsoft Compatibility Appraiser"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Application Experience\\",
+          "name": "ProgramDataUpdater"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\",
+          "name": "Consolidator"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\",
+          "name": "UsbCeip"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Feedback\\Siuf\\",
+          "name": "DmClient"
+        }
+      ]
+    },
+    {
+      "id": "advertising-id",
+      "name": "Desativar ID de publicidade",
+      "category": "Privacidade",
+      "description": "Impede que apps usem um identificador para anúncios personalizados.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+          "name": "Enabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "activity-history",
+      "name": "Desativar histórico de atividades",
+      "category": "Privacidade",
+      "description": "Para de registrar e enviar o histórico de apps e arquivos abertos (Linha do Tempo).",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "EnableActivityFeed",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "PublishUserActivities",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "UploadUserActivities",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "suggestions",
+      "name": "Desativar sugestões e apps instalados automaticamente",
+      "category": "Privacidade",
+      "description": "Remove dicas, anúncios no Menu Iniciar e a instalação silenciosa de apps patrocinados.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SilentInstalledAppsEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SystemPaneSuggestionsEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SoftLandingEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338388Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338389Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353694Enabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "bing-search",
+      "name": "Remover Bing da pesquisa do Menu Iniciar",
+      "category": "Privacidade",
+      "description": "A pesquisa do Iniciar passa a buscar só no PC: fica mais rápida e não envia o que você digita para a web.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "BingSearchEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "DisableSearchBoxSuggestions",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "copilot-off",
+      "name": "Desativar Copilot",
+      "category": "Privacidade",
+      "description": "Esconde o botão e desativa o Copilot do Windows via política.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+          "name": "TurnOffWindowsCopilot",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowCopilotButton",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "recall-off",
+      "name": "Desativar Recall (capturas de tela da IA)",
+      "category": "Privacidade",
+      "description": "Impede que o Windows salve capturas periódicas da tela para o Recall (PCs Copilot+).",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+          "name": "DisableAIDataAnalysis",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "widgets-off",
+      "name": "Desativar Widgets / Notícias",
+      "category": "Interface",
+      "description": "Remove o painel de Widgets e notícias, que mantém processos do Edge WebView rodando.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh",
+          "name": "AllowNewsAndInterests",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "transparency-off",
+      "name": "Desativar efeitos de transparência",
+      "category": "Interface",
+      "description": "Desliga o efeito acrílico/transparente. Alivia a GPU integrada em PCs mais fracos.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "EnableTransparency",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "menu-delay",
+      "name": "Menus mais rápidos",
+      "category": "Interface",
+      "description": "Zera o atraso ao abrir submenus (padrão do Windows: 400 ms).",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Control Panel\\Desktop",
+          "name": "MenuShowDelay",
+          "type": "String",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "file-extensions",
+      "name": "Mostrar extensões de arquivos",
+      "category": "Interface",
+      "description": "Mostra .exe, .pdf etc. no Explorer. Ajuda a identificar arquivos maliciosos disfarçados.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "HideFileExt",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "classic-context-menu",
+      "name": "Menu de contexto clássico (Windows 11)",
+      "category": "Interface",
+      "description": "Volta o menu do botão direito completo, sem precisar clicar em 'Mostrar mais opções'. Requer reiniciar o Explorer.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32",
+          "name": "",
+          "type": "String",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "delivery-optimization",
+      "name": "Atualizações sem compartilhamento P2P",
+      "category": "Rede",
+      "description": "Impede que o Windows Update use sua internet para enviar atualizações a outros PCs.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization",
+          "name": "DODownloadMode",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "network-throttling",
+      "name": "Remover limitação de rede multimídia",
+      "category": "Rede",
+      "description": "Desliga o limitador de pacotes que o Windows aplica enquanto toca mídia. Pode reduzir ping em jogos online.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile",
+          "name": "NetworkThrottlingIndex",
+          "type": "DWord",
+          "value": 4294967295
+        }
+      ]
+    },
+    {
+      "id": "game-mode",
+      "name": "Ativar o Modo de Jogo do Windows",
+      "category": "Jogos",
+      "description": "Quando um jogo está aberto, o Windows pausa atualizações e tarefas de fundo e prioriza o jogo.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\GameBar",
+          "name": "AutoGameModeEnabled",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\GameBar",
+          "name": "AllowAutoGameMode",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "sticky-keys",
+      "name": "Desativar atalho das Teclas de Aderência",
+      "category": "Jogos",
+      "description": "Evita que apertar Shift 5 vezes durante o jogo abra a janela das Teclas de Aderência e tire você da partida.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Control Panel\\Accessibility\\StickyKeys",
+          "name": "Flags",
+          "type": "String",
+          "value": "506"
+        },
+        {
+          "path": "HKCU\\Control Panel\\Accessibility\\ToggleKeys",
+          "name": "Flags",
+          "type": "String",
+          "value": "58"
+        },
+        {
+          "path": "HKCU\\Control Panel\\Accessibility\\Keyboard Response",
+          "name": "Flags",
+          "type": "String",
+          "value": "122"
+        }
+      ]
+    },
+    {
+      "id": "windowed-optimizations",
+      "name": "Otimizações para jogos em janela (Windows 11)",
+      "category": "Jogos",
+      "description": "Faz jogos em janela ou sem bordas usarem o modo de apresentação moderno, com menos latência e suporte a VRR. Só tem efeito no Windows 11.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences",
+          "name": "DirectXUserGlobalSettings",
+          "type": "String",
+          "value": "SwapEffectUpgradeEnable=1;"
+        }
+      ]
+    },
+    {
+      "id": "power-throttling-off",
+      "name": "Desativar limitação de energia dos processos",
+      "category": "Desempenho",
+      "description": "Impede que o Windows reduza a CPU de programas em segundo plano (Power Throttling). Bom para desktops; em notebooks gasta mais bateria.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling",
+          "name": "PowerThrottlingOff",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "edge-background",
+      "name": "Impedir o Edge de rodar em segundo plano",
+      "category": "Desempenho",
+      "description": "Desliga o 'Aumento de inicialização' e o modo em segundo plano do Edge, que mantêm processos abertos mesmo com o navegador fechado. O Edge pode mostrar 'gerenciado pela organização'.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "StartupBoostEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "BackgroundModeEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "storage-sense",
+      "name": "Ativar o Sensor de Armazenamento",
+      "category": "Sistema",
+      "description": "O Windows passa a apagar sozinho arquivos temporários uma vez por mês e quando o disco fica cheio.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy",
+          "name": "01",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy",
+          "name": "04",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy",
+          "name": "2048",
+          "type": "DWord",
+          "value": 30
+        }
+      ]
+    },
+    {
+      "id": "end-task-taskbar",
+      "name": "'Finalizar tarefa' no botão direito da barra de tarefas",
+      "category": "Interface",
+      "description": "Fecha na hora um programa travado clicando com o botão direito nele na barra de tarefas. Só no Windows 11.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
+          "name": "TaskbarEndTask",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "setup-nags",
+      "name": "Parar com 'Vamos concluir a configuração'",
+      "category": "Privacidade",
+      "description": "Remove a tela que aparece de tempos em tempos oferecendo OneDrive, Microsoft 365 e conta Microsoft.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement",
+          "name": "ScoobeSystemSettingEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "lockscreen-ads",
+      "name": "Remover dicas e anúncios da tela de bloqueio",
+      "category": "Privacidade",
+      "description": "Tira os textos de 'curiosidades', dicas e propagandas que aparecem na tela de bloqueio e nas notificações.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "RotatingLockScreenOverlayEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338387Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-310093Enabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "location-off",
+      "name": "Desativar a localização do Windows",
+      "category": "Privacidade",
+      "description": "Nenhum app poderá usar sua localização. Mapas, clima automático e 'Encontrar meu dispositivo' deixam de funcionar.",
+      "impact": "Baixo",
+      "risk": "Médio",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\LocationAndSensors",
+          "name": "DisableLocation",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "timer-global",
+      "name": "Timer do Windows preciso para jogos",
+      "category": "Jogos",
+      "description": "No Windows 11 a precisão do timer pedida por um jogo deixou de valer para o sistema todo. Este ajuste (GlobalTimerResolutionRequests) volta o comportamento antigo: o timer de 0,5 a 1 ms pedido pelo jogo vale de verdade, o que deixa o tempo entre quadros mais estável. No Windows 10 não muda nada. Não mexe no HPET nem no bcdedit.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel",
+          "name": "GlobalTimerResolutionRequests",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "cpu-foreground",
+      "name": "Processador favorece o jogo aberto",
+      "category": "Jogos",
+      "description": "Muda a divisão de tempo do processador (Win32PrioritySeparation = 0x26): a janela em primeiro plano, o jogo, recebe fatias de tempo maiores que os programas de fundo. Vale na hora.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl",
+          "name": "Win32PrioritySeparation",
+          "type": "DWord",
+          "value": 38
+        }
+      ]
+    },
+    {
+      "id": "visual-performance",
+      "name": "Efeitos visuais em desempenho",
+      "category": "Interface",
+      "description": "O mesmo que \"Ajustar para obter um melhor desempenho\" nas Opções de desempenho do Windows (sem animações e sombras de menus, janelas e listas), mas mantendo as fontes suaves. Vale depois de sair e entrar na conta.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Control Panel\\Desktop",
+          "name": "UserPreferencesMask",
+          "type": "Binary",
+          "value": "kBIDgBAAAAA="
+        },
+        {
+          "path": "HKCU\\Control Panel\\Desktop",
+          "name": "FontSmoothing",
+          "type": "String",
+          "value": "2"
+        }
+      ]
+    },
+    {
+      "id": "background-apps-all",
+      "name": "Apps da Store parados em segundo plano (todas as contas)",
+      "category": "Desempenho",
+      "description": "No Windows 11 23H2 e mais novo o botão geral de \"apps em segundo plano\" sumiu. Esta política (LetAppsRunInBackground) faz os apps da Store não rodarem escondidos em nenhuma conta. Programas comuns (.exe), Discord e Steam não são afetados. Apps como Phone Link e Email só atualizam quando abertos.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy",
+          "name": "LetAppsRunInBackground",
+          "type": "DWord",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "vbs-off",
+      "name": "Desativar Integridade de Memória (VBS/HVCI)",
+      "category": "Cuidado",
+      "description": "A própria Microsoft recomenda desligar para quem prioriza jogos: pode render de 5% a 15% de FPS em alguns títulos. Em troca, o PC perde uma camada de proteção contra drivers maliciosos. O Vanguard (Valorant, LoL) e o FACEIT podem exigir VBS ligado: se você joga esses, veja a página Compatibilidade antes.",
+      "impact": "Alto",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity",
+          "name": "Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard",
+          "name": "EnableVirtualizationBasedSecurity",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "silences": [],
+      "danger": "O PC perde uma proteção contra drivers e programas maliciosos que tentam atacar o núcleo do Windows.",
+      "anticheat": "O Vanguard (Valorant, LoL) e o FACEIT podem exigir a Integridade de Memória/VBS ligada para deixar você jogar."
+    },
+    {
+      "id": "ntfs-last-access",
+      "name": "Não registrar 'último acesso' dos arquivos",
+      "category": "Desempenho",
+      "description": "Evita uma gravação extra no disco toda vez que um arquivo é lido. Usado no AtlasOS e ReviOS. Ganho pequeno, mais perceptível em HD.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+          "name": "NtfsDisableLastAccessUpdate",
+          "type": "DWord",
+          "value": 2147483649
+        }
+      ]
+    },
+    {
+      "id": "autoplay-off",
+      "name": "Desativar a Reprodução Automática (AutoPlay)",
+      "category": "Sistema",
+      "description": "Pendrives e discos não abrem nem executam nada sozinhos ao conectar. Evita janelas chatas e um caminho comum de vírus.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers",
+          "name": "DisableAutoplay",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "search-highlights",
+      "name": "Remover destaques da pesquisa",
+      "category": "Privacidade",
+      "description": "Tira as imagens e 'curiosidades do dia' da caixa de pesquisa, que carregam conteúdo da internet.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado",
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsDynamicSearchBoxEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "phone-link-off",
+      "name": "Desativar o Vincular ao Celular",
+      "category": "Privacidade",
+      "description": "Impede a integração com o celular (Phone Link), que roda em segundo plano. Não use se você recebe mensagens/ligações do celular no PC.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "EnableMmx",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "wu-no-drivers",
+      "name": "Não instalar drivers pelo Windows Update",
+      "category": "Sistema",
+      "description": "Impede que o Windows Update troque o driver da placa de vídeo que você instalou pelo site da NVIDIA/AMD por uma versão mais antiga. Atualizações de segurança continuam normais.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "ExcludeWUDriversInQualityUpdate",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "reserved-storage-off",
+      "name": "Desativar o armazenamento reservado",
+      "category": "Sistema",
+      "description": "Libera cerca de 7 GB que o Windows reserva para atualizações. Em discos quase cheios, as atualizações ainda funcionam, só usam o espaço livre.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "special": "reserved-storage"
+    },
+    {
+      "id": "verbose-status",
+      "name": "Mostrar detalhes ao ligar e desligar",
+      "category": "Interface",
+      "description": "Mostra o que o Windows está fazendo ('Parando serviços...') em vez de só 'Aguarde'. Ajuda a descobrir o que trava o desligamento.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+          "name": "VerboseStatus",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "full-path-title",
+      "name": "Caminho completo na barra do Explorer",
+      "category": "Interface",
+      "description": "Mostra o caminho inteiro da pasta (ex.: D:\\Jogos\\Steam) no título das janelas do Explorer.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\CabinetState",
+          "name": "FullPath",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "fast-shutdown",
+      "name": "Desligar e reiniciar mais rápido",
+      "category": "Desempenho",
+      "description": "Reduz de 5 para 2 segundos o tempo que o Windows espera programas travados fecharem ao desligar ou reiniciar. Programas que respondem normalmente continuam salvando tudo.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Control Panel\\Desktop",
+          "name": "WaitToKillAppTimeout",
+          "type": "String",
+          "value": "2000"
+        },
+        {
+          "path": "HKCU\\Control Panel\\Desktop",
+          "name": "HungAppTimeout",
+          "type": "String",
+          "value": "2000"
+        }
+      ]
+    },
+    {
+      "id": "min-animate-off",
+      "name": "Desativar animação de minimizar e maximizar",
+      "category": "Interface",
+      "description": "As janelas abrem, minimizam e maximizam na hora, sem a animação de zoom. Deixa a sensação de resposta mais rápida em PCs mais fracos.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKCU\\Control Panel\\Desktop\\WindowMetrics",
+          "name": "MinAnimate",
+          "type": "String",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "filter-keys",
+      "name": "Desativar atalhos de Teclas de Filtragem e Alternância",
+      "category": "Jogos",
+      "description": "Impede que segurar Shift direito ou Num Lock por alguns segundos abra a janela das Teclas de Filtragem/Alternância no meio do jogo.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Control Panel\\Accessibility\\Keyboard Response",
+          "name": "Flags",
+          "type": "String",
+          "value": "122"
+        },
+        {
+          "path": "HKCU\\Control Panel\\Accessibility\\ToggleKeys",
+          "name": "Flags",
+          "type": "String",
+          "value": "58"
+        }
+      ]
+    },
+    {
+      "id": "usb-power",
+      "name": "Desligar a economia de energia do USB e do PCIe",
+      "category": "Jogos",
+      "description": "Desliga a suspensão seletiva do USB, o gerenciamento de energia do link PCIe e o 'permitir que o computador desligue este dispositivo' do mouse, teclado e hubs USB. Evita o mouse 'sumir' por um instante e corta atrasos ao acordar o dispositivo.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\USB",
+          "name": "DisableSelectiveSuspend",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "special": "usb-power"
+    },
+    {
+      "id": "keyboard-fast",
+      "name": "Teclado com o menor atraso de repetição",
+      "category": "Jogos",
+      "description": "Coloca o atraso antes de repetir a tecla no mínimo e a velocidade de repetição no máximo. Vale depois de sair e entrar na conta.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\Control Panel\\Keyboard",
+          "name": "KeyboardDelay",
+          "type": "String",
+          "value": "0"
+        },
+        {
+          "path": "HKCU\\Control Panel\\Keyboard",
+          "name": "KeyboardSpeed",
+          "type": "String",
+          "value": "31"
+        }
+      ]
+    },
+    {
+      "id": "overlays-off",
+      "name": "Desligar overlays do Windows em todos os jogos",
+      "category": "Jogos",
+      "description": "Desliga a Xbox Game Bar (o atalho Win+G), o painel de início dela e a camada de \"otimizações de tela cheia\" do Windows em todos os jogos. Os jogos em tela cheia passam a usar tela cheia exclusiva de verdade, com menos input lag em DirectX 9/11.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKCU\\System\\GameConfigStore",
+          "name": "GameDVR_FSEBehaviorMode",
+          "type": "DWord",
+          "value": 2
+        },
+        {
+          "path": "HKCU\\System\\GameConfigStore",
+          "name": "GameDVR_FSEBehavior",
+          "type": "DWord",
+          "value": 2
+        },
+        {
+          "path": "HKCU\\System\\GameConfigStore",
+          "name": "GameDVR_HonorUserFSEBehaviorMode",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU\\System\\GameConfigStore",
+          "name": "GameDVR_DXGIHonorFSEWindowsCompatible",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU\\System\\GameConfigStore",
+          "name": "GameDVR_EFSEFeatureFlags",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\GameBar",
+          "name": "UseNexusForGameBarEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\GameBar",
+          "name": "ShowStartupPanel",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "nv-telemetry",
+      "name": "Desligar a telemetria da NVIDIA",
+      "category": "Privacidade",
+      "description": "Para o driver e o painel da NVIDIA de enviarem dados de uso. Não muda nada no desempenho do driver. Só tem efeito com placa NVIDIA.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "gamer"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\NVIDIA Corporation\\NvControlPanel2\\Client",
+          "name": "OptInOrOutPreference",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\NVIDIA Corporation\\Global\\FTS",
+          "name": "EnableRID44231",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\NVIDIA Corporation\\Global\\FTS",
+          "name": "EnableRID64640",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\NVIDIA Corporation\\Global\\FTS",
+          "name": "EnableRID66610",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\nvlddmkm\\Global\\Startup",
+          "name": "SendTelemetryData",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "services": [
+        {
+          "name": "NvTelemetryContainer",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "show-hidden",
+      "name": "Mostrar arquivos e pastas ocultos",
+      "category": "Interface",
+      "description": "Exibe no Explorer arquivos ocultos, como a pasta AppData. Útil para encontrar saves de jogos e configurações.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Hidden",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "explorer-this-pc",
+      "name": "Abrir o Explorer em Este Computador",
+      "category": "Interface",
+      "description": "O Explorer abre direto na lista de discos em vez de Acesso Rápido / Início.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "LaunchTo",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "cortana-off",
+      "name": "Desativar a Cortana",
+      "category": "Privacidade",
+      "description": "Desliga a assistente Cortana na pesquisa do Windows. Ela fica rodando em segundo plano mesmo sem uso.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [
+        "recomendado"
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search",
+          "name": "AllowCortana",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "taskview-button-off",
+      "name": "Esconder o botão Visão de Tarefas",
+      "category": "Interface",
+      "description": "Remove o botão de Visão de Tarefas da barra de tarefas. O atalho Win+Tab continua funcionando.",
+      "impact": "Baixo",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowTaskViewButton",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "defender-off",
+      "name": "Desativar o Microsoft Defender (proteção em tempo real)",
+      "category": "Cuidado",
+      "description": "Para de escanear cada arquivo aberto, o que reduz uso de disco e CPU ao instalar jogos ou compilar. Antes, desligue a Proteção contra Adulteração em Segurança do Windows, senão o Windows bloqueia a mudança (o Astra avisa e abre a tela certa).",
+      "impact": "Médio",
+      "risk": "Alto",
+      "reboot": true,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+          "name": "DisableRealtimeMonitoring",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+          "name": "DisableBehaviorMonitoring",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+          "name": "DisableOnAccessProtection",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+          "name": "DisableScanOnRealtimeEnable",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "special": "defender-realtime",
+      "precheck": "tamper",
+      "silences": [
+        "fix-defender-policy"
+      ],
+      "danger": "O PC fica sem antivírus. Qualquer arquivo baixado pode infectar o sistema. Só faça se usar outro antivírus ou souber exatamente o que baixa."
+    },
+    {
+      "id": "firewall-off",
+      "name": "Desligar o Firewall do Windows",
+      "category": "Cuidado",
+      "description": "Desliga o firewall nas redes privada, pública e de domínio. Pode resolver problemas de jogos que hospedam partidas ou programas que não conseguem receber conexões.",
+      "impact": "Baixo",
+      "risk": "Alto",
+      "reboot": true,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\DomainProfile",
+          "name": "EnableFirewall",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\StandardProfile",
+          "name": "EnableFirewall",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\PublicProfile",
+          "name": "EnableFirewall",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "silences": [
+        "fix-firewall"
+      ],
+      "danger": "Qualquer aparelho da rede pode tentar se conectar ao seu PC. Nunca use em Wi-Fi público. O ideal é liberar só o programa específico no firewall."
+    },
+    {
+      "id": "smartscreen-off",
+      "name": "Desligar o SmartScreen",
+      "category": "Cuidado",
+      "description": "Para de checar programas e downloads na base da Microsoft antes de abrir. Remove o aviso \"O Windows protegeu o computador\".",
+      "impact": "Baixo",
+      "risk": "Alto",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "EnableSmartScreen",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "SmartScreenEnabled",
+          "type": "String",
+          "value": "Off"
+        }
+      ],
+      "silences": [
+        "fix-smartscreen"
+      ],
+      "danger": "Programas falsos e instaladores com vírus deixam de ser bloqueados ao abrir."
+    },
+    {
+      "id": "uac-silent",
+      "name": "UAC sem avisos para administradores",
+      "category": "Cuidado",
+      "description": "Programas que pedem permissão de administrador abrem direto, sem a tela escura de confirmação. O UAC continua ligado, então os apps da Store seguem funcionando.",
+      "impact": "Baixo",
+      "risk": "Alto",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+          "name": "ConsentPromptBehaviorAdmin",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+          "name": "PromptOnSecureDesktop",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "danger": "Qualquer programa pode ganhar acesso total ao sistema sem você perceber."
+    },
+    {
+      "id": "spectre-off",
+      "name": "Desligar as proteções Spectre e Meltdown",
+      "category": "Cuidado",
+      "description": "Remove as correções de segurança do processador. Em CPUs Intel antigas (até a 9ª geração) pode render alguns por cento de desempenho. Em Ryzen e CPUs novas o ganho é praticamente zero.",
+      "impact": "Baixo",
+      "risk": "Alto",
+      "reboot": true,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "FeatureSettingsOverride",
+          "type": "DWord",
+          "value": 3
+        },
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "FeatureSettingsOverrideMask",
+          "type": "DWord",
+          "value": 3
+        }
+      ],
+      "silences": [
+        "fix-spectre"
+      ],
+      "danger": "Sites e programas maliciosos podem ler dados da memória de outros programas, como senhas."
+    },
+    {
+      "id": "wu-auto-off",
+      "name": "Desativar atualizações automáticas",
+      "category": "Cuidado",
+      "description": "O Windows para de baixar e instalar atualizações sozinho. Você continua podendo atualizar manualmente em Configurações > Windows Update.",
+      "impact": "Baixo",
+      "risk": "Alto",
+      "reboot": false,
+      "presets": [],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+          "name": "NoAutoUpdate",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "silences": [
+        "fix-windows-update"
+      ],
+      "danger": "Correções de segurança param de chegar. Se usar, lembre de atualizar manualmente pelo menos uma vez por mês."
+    },
+    {
+      "id": "fix-uac",
+      "name": "Reativar o Controle de Conta de Usuário (UAC)",
+      "category": "Correções",
+      "description": "Volta o UAC ao padrão do Windows.",
+      "impact": "Alto",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [],
+      "fix": {
+        "severity": "alta",
+        "title": "Controle de Conta de Usuário (UAC) desligado",
+        "reason": "Com o UAC desligado, qualquer programa roda como administrador sem pedir permissão. Isso não deixa o PC mais rápido e facilita muito a ação de vírus. Também quebra alguns apps da Store.",
+        "detect": [
+          {
+            "type": "reg",
+            "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+            "name": "EnableLUA",
+            "equals": 0
+          }
+        ]
+      },
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+          "name": "EnableLUA",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "fix-windows-update",
+      "name": "Reativar o Windows Update",
+      "category": "Correções",
+      "description": "Volta os serviços do Windows Update ao padrão e remove políticas que bloqueiam atualizações.",
+      "impact": "Alto",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "fix": {
+        "severity": "alta",
+        "title": "Windows Update desativado",
+        "reason": "Algum otimizador ou script desligou as atualizações. Sem elas, o PC fica sem correções de segurança e sem drivers novos. Para controlar quando atualizar, o certo é pausar, não desativar.",
+        "detect": [
+          {
+            "type": "service",
+            "name": "wuauserv",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "UsoSvc",
+            "startup": "Disabled"
+          },
+          {
+            "type": "reg",
+            "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+            "name": "NoAutoUpdate",
+            "equals": 1
+          },
+          {
+            "type": "reg",
+            "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+            "name": "DisableWindowsUpdateAccess",
+            "equals": 1
+          }
+        ]
+      },
+      "services": [
+        {
+          "name": "wuauserv",
+          "startup": "Manual",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "UsoSvc",
+          "startup": "AutomaticDelayed",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "BITS",
+          "startup": "Manual",
+          "onlyIfDisabled": true
+        }
+      ],
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+          "name": "NoAutoUpdate",
+          "delete": true
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "DisableWindowsUpdateAccess",
+          "delete": true
+        }
+      ]
+    },
+    {
+      "id": "fix-defender-policy",
+      "name": "Remover o bloqueio do Microsoft Defender",
+      "category": "Correções",
+      "description": "Remove as políticas que desligam o Defender.",
+      "impact": "Alto",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [],
+      "fix": {
+        "severity": "alta",
+        "title": "Microsoft Defender desligado por política",
+        "reason": "Há uma política no registro forçando o Defender a ficar desligado. Se você não tem outro antivírus, o PC está sem proteção.",
+        "detect": [
+          {
+            "type": "reg",
+            "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender",
+            "name": "DisableAntiSpyware",
+            "equals": 1
+          },
+          {
+            "type": "reg",
+            "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+            "name": "DisableRealtimeMonitoring",
+            "equals": 1
+          }
+        ]
+      },
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender",
+          "name": "DisableAntiSpyware",
+          "delete": true
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Real-Time Protection",
+          "name": "DisableRealtimeMonitoring",
+          "delete": true
+        }
+      ]
+    },
+    {
+      "id": "fix-firewall",
+      "name": "Religar o Firewall do Windows",
+      "category": "Correções",
+      "description": "Liga o firewall nos perfis privado, público e de domínio.",
+      "impact": "Alto",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "fix": {
+        "severity": "alta",
+        "title": "Firewall do Windows desligado",
+        "reason": "O firewall bloqueia conexões de entrada não autorizadas. Desligá-lo não melhora o ping nem o desempenho e deixa o PC exposto na rede.",
+        "detect": [
+          {
+            "type": "reg",
+            "path": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\StandardProfile",
+            "name": "EnableFirewall",
+            "equals": 0
+          },
+          {
+            "type": "reg",
+            "path": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\PublicProfile",
+            "name": "EnableFirewall",
+            "equals": 0
+          },
+          {
+            "type": "service",
+            "name": "mpssvc",
+            "startup": "Disabled"
+          }
+        ]
+      },
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\StandardProfile",
+          "name": "EnableFirewall",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\PublicProfile",
+          "name": "EnableFirewall",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\DomainProfile",
+          "name": "EnableFirewall",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "services": [
+        {
+          "name": "mpssvc",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        }
+      ]
+    },
+    {
+      "id": "fix-smartscreen",
+      "name": "Reativar o SmartScreen",
+      "category": "Correções",
+      "description": "Volta a verificação de downloads e programas desconhecidos.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "fix": {
+        "severity": "media",
+        "title": "SmartScreen desligado",
+        "reason": "O SmartScreen avisa antes de abrir programas baixados que são conhecidos por serem maliciosos. Não pesa no desempenho.",
+        "detect": [
+          {
+            "type": "reg",
+            "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+            "name": "EnableSmartScreen",
+            "equals": 0
+          },
+          {
+            "type": "reg",
+            "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+            "name": "SmartScreenEnabled",
+            "equals": "Off"
+          }
+        ]
+      },
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "EnableSmartScreen",
+          "delete": true
+        },
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "SmartScreenEnabled",
+          "type": "String",
+          "value": "Warn"
+        }
+      ]
+    },
+    {
+      "id": "fix-pagefile",
+      "name": "Reativar o arquivo de paginação",
+      "category": "Correções",
+      "description": "Volta o arquivo de paginação para 'gerenciado pelo sistema'.",
+      "impact": "Alto",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [],
+      "fix": {
+        "severity": "alta",
+        "title": "Arquivo de paginação desativado",
+        "reason": "Desativar o pagefile é uma dica antiga que não deixa o PC mais rápido. Quando a RAM enche, jogos e programas fecham sozinhos com erro de memória, e o Windows não consegue gravar informações de tela azul.",
+        "detect": [
+          {
+            "type": "regEmpty",
+            "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+            "name": "PagingFiles"
+          }
+        ]
+      },
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "PagingFiles",
+          "type": "MultiString",
+          "value": [
+            "?:\\pagefile.sys"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fix-bcd-timers",
+      "name": "Restaurar os timers do sistema",
+      "category": "Correções",
+      "description": "Remove alterações de HPET e dynamic tick feitas pelo bcdedit.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [],
+      "fix": {
+        "severity": "media",
+        "title": "Timers do sistema alterados (HPET / dynamic tick)",
+        "reason": "Forçar useplatformclock (HPET) ou mexer no dynamic tick é uma 'otimização' comum em vídeos, mas nos processadores atuais costuma aumentar a latência e causar travadinhas em jogos.",
+        "detect": [
+          {
+            "type": "special",
+            "id": "bcd-timers"
+          }
+        ]
+      },
+      "special": "bcd-timers"
+    },
+    {
+      "id": "fix-spectre",
+      "name": "Reativar proteções Spectre/Meltdown",
+      "category": "Correções",
+      "description": "Remove o override que desliga as mitigações de segurança do processador.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [],
+      "fix": {
+        "severity": "media",
+        "title": "Proteções do processador (Spectre/Meltdown) desligadas",
+        "reason": "Desligar essas proteções dá um ganho mínimo em CPUs modernas e deixa o PC vulnerável a ataques que leem a memória de outros programas, inclusive pelo navegador.",
+        "detect": [
+          {
+            "type": "reg",
+            "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+            "name": "FeatureSettingsOverride",
+            "equals": 3
+          }
+        ]
+      },
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "FeatureSettingsOverride",
+          "delete": true
+        },
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "FeatureSettingsOverrideMask",
+          "delete": true
+        }
+      ]
+    },
+    {
+      "id": "fix-large-cache",
+      "name": "Desativar o cache de sistema grande",
+      "category": "Correções",
+      "description": "Volta o LargeSystemCache ao padrão de computadores pessoais.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [],
+      "fix": {
+        "severity": "baixa",
+        "title": "Cache de sistema grande ativado",
+        "reason": "LargeSystemCache é uma configuração para servidores de arquivos. Em PCs pessoais, ela tira memória dos programas e jogos.",
+        "detect": [
+          {
+            "type": "reg",
+            "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+            "name": "LargeSystemCache",
+            "equals": 1
+          }
+        ]
+      },
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "LargeSystemCache",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "fix-tcp-autotuning",
+      "name": "Reativar o ajuste automático do TCP",
+      "category": "Correções",
+      "description": "Volta o Receive Window Auto-Tuning para 'normal'.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "fix": {
+        "severity": "media",
+        "title": "Ajuste automático do TCP desligado",
+        "reason": "Muitos guias de 'diminuir ping' mandam desligar isso, mas o efeito real é derrubar a velocidade de download e não melhora o ping.",
+        "detect": [
+          {
+            "type": "special",
+            "id": "tcp-autotuning"
+          }
+        ]
+      },
+      "special": "tcp-autotuning"
+    },
+    {
+      "id": "fix-search-disabled",
+      "name": "Reativar o serviço de Pesquisa do Windows",
+      "category": "Correções",
+      "description": "Coloca o Windows Search de volta em automático (atraso).",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "fix": {
+        "severity": "baixa",
+        "title": "Serviço de Pesquisa do Windows desativado",
+        "reason": "Com o serviço desativado, a pesquisa do Menu Iniciar, do Explorer e do Outlook fica muito lenta ou para de achar arquivos. Para economizar recursos, o certo é deixar em Manual.",
+        "detect": [
+          {
+            "type": "service",
+            "name": "WSearch",
+            "startup": "Disabled"
+          }
+        ]
+      },
+      "services": [
+        {
+          "name": "WSearch",
+          "startup": "AutomaticDelayed",
+          "onlyIfDisabled": true
+        }
+      ]
+    },
+    {
+      "id": "fix-essential-services",
+      "name": "Reativar serviços essenciais do Windows",
+      "category": "Correções",
+      "description": "Volta ao padrão apenas os serviços essenciais que estiverem desativados.",
+      "impact": "Alto",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [],
+      "fix": {
+        "severity": "alta",
+        "title": "Serviços essenciais do Windows desativados",
+        "reason": "Listas de 'serviços inúteis' na internet costumam incluir serviços necessários (áudio, rede, impressão, Store, horário, fontes). Desativá-los causa som mudo, rede instável, apps que não abrem e erros estranhos.",
+        "detect": [
+          {
+            "type": "service",
+            "name": "Audiosrv",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "AudioEndpointBuilder",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "Dhcp",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "Dnscache",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "EventLog",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "Themes",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "BFE",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "CryptSvc",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "Winmgmt",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "LanmanWorkstation",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "nsi",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "Spooler",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "FontCache",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "W32Time",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "StorSvc",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "AppXSvc",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "ClipSVC",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "InstallService",
+            "startup": "Disabled"
+          },
+          {
+            "type": "service",
+            "name": "wlidsvc",
+            "startup": "Disabled"
+          }
+        ]
+      },
+      "services": [
+        {
+          "name": "Audiosrv",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "AudioEndpointBuilder",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "Dhcp",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "Dnscache",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "EventLog",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "Themes",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "BFE",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "CryptSvc",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "Winmgmt",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "LanmanWorkstation",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "nsi",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "Spooler",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "FontCache",
+          "startup": "Automatic",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "W32Time",
+          "startup": "Manual",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "StorSvc",
+          "startup": "Manual",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "AppXSvc",
+          "startup": "Manual",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "ClipSVC",
+          "startup": "Manual",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "InstallService",
+          "startup": "Manual",
+          "onlyIfDisabled": true
+        },
+        {
+          "name": "wlidsvc",
+          "startup": "Manual",
+          "onlyIfDisabled": true
+        }
+      ]
+    },
+    {
+      "id": "fix-prefetch",
+      "name": "Reativar o Prefetch",
+      "category": "Correções",
+      "description": "Volta o Prefetcher ao padrão.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [],
+      "fix": {
+        "severity": "baixa",
+        "title": "Prefetch desativado",
+        "reason": "O Prefetch ajuda o Windows e os programas a abrirem mais rápido, inclusive em SSD. Desligá-lo não traz ganho.",
+        "detect": [
+          {
+            "type": "reg",
+            "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management\\PrefetchParameters",
+            "name": "EnablePrefetcher",
+            "equals": 0
+          }
+        ]
+      },
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management\\PrefetchParameters",
+          "name": "EnablePrefetcher",
+          "type": "DWord",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "fix-clear-pagefile",
+      "name": "Desligar a limpeza do pagefile ao desligar",
+      "category": "Correções",
+      "description": "Volta ClearPageFileAtShutdown ao padrão.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": false,
+      "presets": [],
+      "fix": {
+        "severity": "baixa",
+        "title": "Limpeza do pagefile no desligamento ativada",
+        "reason": "Faz o Windows apagar o arquivo de paginação a cada desligamento, o que pode deixar o desligar vários minutos mais lento. Só faz sentido em ambientes de alta segurança.",
+        "detect": [
+          {
+            "type": "reg",
+            "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+            "name": "ClearPageFileAtShutdown",
+            "equals": 1
+          }
+        ]
+      },
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "ClearPageFileAtShutdown",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "fix-memory-compression",
+      "name": "Reativar a compressão de memória",
+      "category": "Correções",
+      "description": "Liga de novo a compressão de memória do Windows.",
+      "impact": "Médio",
+      "risk": "Baixo",
+      "reboot": true,
+      "presets": [],
+      "fix": {
+        "severity": "baixa",
+        "title": "Compressão de memória desligada",
+        "reason": "A compressão de memória permite manter mais coisas na RAM sem usar o disco. Desligá-la faz o Windows usar mais o pagefile, o que é mais lento.",
+        "detect": [
+          {
+            "type": "special",
+            "id": "memory-compression"
+          }
+        ]
+      },
+      "special": "memory-compression"
+    },
+    {
+      "id": "ext-telemetry",
+      "name": "Telemetria e coleta de dados no mínimo absoluto",
+      "category": "Extremo",
+      "description": "Desliga os serviços de coleta (DiagTrack, dmwappushservice, coletor de diagnóstico) e as tarefas agendadas que enviam dados e rodam avaliações em segundo plano.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": true,
+      "breaks": "Nada que você use no dia a dia.",
+      "services": [
+        {
+          "name": "DiagTrack",
+          "startup": "Disabled"
+        },
+        {
+          "name": "dmwappushservice",
+          "startup": "Disabled"
+        },
+        {
+          "name": "diagnosticshub.standardcollector.service",
+          "startup": "Disabled"
+        }
+      ],
+      "tasks": [
+        {
+          "path": "\\Microsoft\\Windows\\Application Experience\\",
+          "name": "Microsoft Compatibility Appraiser"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Application Experience\\",
+          "name": "ProgramDataUpdater"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Application Experience\\",
+          "name": "StartupAppTask"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\",
+          "name": "Consolidator"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\",
+          "name": "UsbCeip"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Autochk\\",
+          "name": "Proxy"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\DiskDiagnostic\\",
+          "name": "Microsoft-Windows-DiskDiagnosticDataCollector"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Feedback\\Siuf\\",
+          "name": "DmClient"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Feedback\\Siuf\\",
+          "name": "DmClientOnScenarioDownload"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Windows Error Reporting\\",
+          "name": "QueueReporting"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Maps\\",
+          "name": "MapsUpdateTask"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Maps\\",
+          "name": "MapsToastTask"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\CloudExperienceHost\\",
+          "name": "CreateObjectTask"
+        },
+        {
+          "path": "\\Microsoft\\Windows\\Maintenance\\",
+          "name": "WinSAT"
+        }
+      ]
+    },
+    {
+      "id": "ext-diag",
+      "name": "Diagnóstico e relatórios de erro do Windows",
+      "category": "Extremo",
+      "description": "Desliga os serviços que monitoram e diagnosticam problemas em segundo plano (Serviço de Política de Diagnóstico, hosts de diagnóstico, Relatório de Erros, Assistente de Compatibilidade).",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": true,
+      "breaks": "As \"Soluções de problemas\" automáticas do Windows e o envio de relatórios de erro.",
+      "services": [
+        {
+          "name": "DPS",
+          "startup": "Disabled"
+        },
+        {
+          "name": "WdiServiceHost",
+          "startup": "Disabled"
+        },
+        {
+          "name": "WdiSystemHost",
+          "startup": "Disabled"
+        },
+        {
+          "name": "WerSvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "PcaSvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "wercplsupport",
+          "startup": "Manual"
+        }
+      ]
+    },
+    {
+      "id": "ext-search",
+      "name": "Indexação da pesquisa desligada",
+      "category": "Extremo",
+      "description": "Para o serviço Windows Search, que lê o disco em segundo plano para montar o índice de pesquisa.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": true,
+      "breaks": "A pesquisa do Menu Iniciar continua funcionando, mas fica mais lenta para achar arquivos. A busca do Outlook fica lenta.",
+      "services": [
+        {
+          "name": "WSearch",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "ext-sysmain",
+      "name": "SysMain (Superfetch) desligado",
+      "category": "Extremo",
+      "description": "Para o pré-carregamento de programas na RAM. Em SSD e jogando, libera RAM e uso de disco em segundo plano.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": true,
+      "breaks": "Programas podem demorar um pouco mais para abrir pela primeira vez, principalmente em HD.",
+      "services": [
+        {
+          "name": "SysMain",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "ext-misc",
+      "name": "Serviços que quase ninguém usa",
+      "category": "Extremo",
+      "description": "Desliga serviços de mapas, localização, carteira, telefonia, controle dos pais, cartão inteligente, Fax, roteador AllJoyn, Insider, Work Folders, compartilhamento de mídia do Windows Media Player e rastreamento de links.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": true,
+      "breaks": "Mapas offline, carteira/pagamentos NFC, controle dos pais, cartão inteligente (smart card), Fax e modo demonstração de loja.",
+      "services": [
+        {
+          "name": "MapsBroker",
+          "startup": "Disabled"
+        },
+        {
+          "name": "lfsvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "WalletService",
+          "startup": "Disabled"
+        },
+        {
+          "name": "SEMgrSvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "PhoneSvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "WpcMonSvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "SCardSvr",
+          "startup": "Disabled"
+        },
+        {
+          "name": "ScDeviceEnum",
+          "startup": "Disabled"
+        },
+        {
+          "name": "AJRouter",
+          "startup": "Disabled"
+        },
+        {
+          "name": "ALG",
+          "startup": "Disabled"
+        },
+        {
+          "name": "NetTcpPortSharing",
+          "startup": "Disabled"
+        },
+        {
+          "name": "wisvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "TrkWks",
+          "startup": "Disabled"
+        },
+        {
+          "name": "WMPNetworkSvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "workfolderssvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "Fax",
+          "startup": "Disabled"
+        },
+        {
+          "name": "RetailDemo",
+          "startup": "Disabled"
+        },
+        {
+          "name": "RemoteRegistry",
+          "startup": "Disabled"
+        },
+        {
+          "name": "RemoteAccess",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "ext-hotspot",
+      "name": "Hotspot e compartilhamento de internet",
+      "category": "Extremo",
+      "description": "Desliga os serviços de hotspot móvel e compartilhamento de conexão.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": true,
+      "breaks": "Usar o PC como hotspot Wi-Fi e \"Compartilhamento de Conexão com a Internet\".",
+      "services": [
+        {
+          "name": "icssvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "SharedAccess",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "ext-sensors",
+      "name": "Sensores (rotação de tela, luz ambiente)",
+      "category": "Extremo",
+      "description": "Desliga os serviços de sensores, que só existem para notebooks e tablets.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": true,
+      "breaks": "Em notebook/tablet: rotação automática da tela e brilho automático. No PC de mesa não muda nada.",
+      "services": [
+        {
+          "name": "SensorService",
+          "startup": "Disabled"
+        },
+        {
+          "name": "SensrSvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "SensorDataService",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "ext-edgeupdate",
+      "name": "Atualizador do Edge só quando necessário",
+      "category": "Extremo",
+      "description": "Tira o atualizador do Microsoft Edge da inicialização automática (fica em Manual).",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": true,
+      "breaks": "O Edge passa a se atualizar só quando você abre ele.",
+      "services": [
+        {
+          "name": "edgeupdate",
+          "startup": "Manual"
+        },
+        {
+          "name": "edgeupdatem",
+          "startup": "Manual"
+        },
+        {
+          "name": "MicrosoftEdgeElevationService",
+          "startup": "Manual"
+        }
+      ]
+    },
+    {
+      "id": "ext-visual",
+      "name": "Efeitos visuais no mínimo",
+      "category": "Extremo",
+      "description": "Desliga animações da barra de tarefas, sombras, seleção translúcida, Aero Peek e o arrastar com conteúdo da janela.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": true,
+      "breaks": "O Windows fica mais \"seco\": sem animações, sombras e prévia das janelas. As fontes continuam suaves. Vale depois de sair e entrar na conta.",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VisualEffects",
+          "name": "VisualFXSetting",
+          "type": "DWord",
+          "value": 3
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarAnimations",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ListviewAlphaSelect",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ListviewShadow",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\DWM",
+          "name": "EnableAeroPeek",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Control Panel\\Desktop",
+          "name": "DragFullWindows",
+          "type": "String",
+          "value": "0"
+        },
+        {
+          "path": "HKCU\\Control Panel\\Desktop\\WindowMetrics",
+          "name": "MinAnimate",
+          "type": "String",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "ext-xbox",
+      "name": "Serviços do Xbox",
+      "category": "Extremo",
+      "description": "Desliga a autenticação Xbox Live, o salvamento de jogos, a rede Xbox e o serviço de acessórios.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": false,
+      "breaks": "App Xbox, Game Pass para PC, conquistas, salvamento na nuvem de jogos da Microsoft e controles/acessórios Xbox sem fio pelo adaptador.",
+      "services": [
+        {
+          "name": "XblAuthManager",
+          "startup": "Disabled"
+        },
+        {
+          "name": "XblGameSave",
+          "startup": "Disabled"
+        },
+        {
+          "name": "XboxNetApiSvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "XboxGipSvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "ext-print",
+      "name": "Impressão",
+      "category": "Extremo",
+      "description": "Desliga o spooler de impressão e as notificações de impressora.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": false,
+      "breaks": "Qualquer impressora e o \"Imprimir para PDF\".",
+      "services": [
+        {
+          "name": "Spooler",
+          "startup": "Disabled"
+        },
+        {
+          "name": "PrintNotify",
+          "startup": "Manual"
+        }
+      ]
+    },
+    {
+      "id": "ext-bluetooth",
+      "name": "Bluetooth",
+      "category": "Extremo",
+      "description": "Desliga os serviços de Bluetooth.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": false,
+      "breaks": "Fones, caixas de som, mouses, teclados e controles Bluetooth.",
+      "services": [
+        {
+          "name": "bthserv",
+          "startup": "Disabled"
+        },
+        {
+          "name": "BTAGService",
+          "startup": "Disabled"
+        },
+        {
+          "name": "BthAvctpSvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "ext-biometric",
+      "name": "Biometria (Windows Hello)",
+      "category": "Extremo",
+      "description": "Desliga o serviço de biometria.",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": false,
+      "breaks": "Entrar no Windows com digital ou reconhecimento facial.",
+      "services": [
+        {
+          "name": "WbioSrvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "ext-scanner",
+      "name": "Scanner e câmeras de importação",
+      "category": "Extremo",
+      "description": "Desliga o serviço de aquisição de imagens (WIA).",
+      "impact": "Médio",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": false,
+      "breaks": "Scanners e importar fotos de câmera/celular pelo Windows.",
+      "services": [
+        {
+          "name": "stisvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "ext-minimo",
+      "name": "Mínimo absoluto: só os serviços essenciais iniciam com o Windows",
+      "category": "Extremo",
+      "description": "Coloca em Manual todo serviço do Windows que inicia sozinho e não está na lista de essenciais (rede, Wi-Fi, som, segurança, vídeo, contas, atualizações de driver de vídeo). Em Manual o serviço não roda à toa, mas o Windows ainda liga ele na hora se algo precisar, então nada quebra de vez. Serviços de programas e drivers (NVIDIA, áudio da placa-mãe, antivírus) não são mexidos.",
+      "impact": "Alto",
+      "risk": "Médio",
+      "reboot": true,
+      "presets": [],
+      "default": true,
+      "special": "svc-minimal",
+      "breaks": "Algumas funções podem demorar 1 ou 2 segundos a mais na primeira vez que você usa, porque o serviço liga na hora. Nada fica desligado de vez."
+    }
+  ]
+}

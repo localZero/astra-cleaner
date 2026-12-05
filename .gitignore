@@ -1,0 +1,12 @@
+# Pacotes gerados (vão na página de Releases, não no repositório)
+dist/*.zip
+*.zip
+# Logs e dados locais
+logs/
+*.log
+state.json
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/

@@ -1,0 +1,43 @@
+name: Checagem
+
+# Roda a cada push e pull request: gera o arquivo final, checa a sintaxe
+# e procura erros com o PSScriptAnalyzer.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gerar o AstraCleaner.ps1
+        shell: powershell
+        run: .\build.ps1
+
+      - name: Checar a sintaxe
+        shell: powershell
+        run: |
+          $bad = 0
+          foreach ($f in @(Get-ChildItem src -Recurse -Filter *.ps1) + (Get-Item dist\AstraCleaner.ps1)) {
+            $err = $null
+            [void][Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$err)
+            foreach ($e in @($err)) { if ($e) { $bad++; Write-Host "::error file=$($f.Name),line=$($e.Extent.StartLineNumber)::$($e.Message)" } }
+          }
+          if ($bad) { exit 1 }
+
+      - name: Checar o tweaks.json e a interface
+        shell: powershell
+        run: |
+          $null = Get-Content config\tweaks.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $x = [xml](Get-Content src\ui\MainWindow.xaml -Raw -Encoding UTF8)
+
+      - name: PSScriptAnalyzer (erros)
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $r = Invoke-ScriptAnalyzer -Path src -Recurse -Severity Error
+          $r | ForEach-Object { Write-Host "::error file=$($_.ScriptName),line=$($_.Line)::$($_.RuleName): $($_.Message)" }
+          if ($r) { exit 1 }
