@@ -10,7 +10,7 @@
     nenhum código do WinUtil foi copiado.
 #>
 param([switch]$Maintenance)
-$AstraVersion = '1.7.1'
+$AstraVersion = '1.8.0'
 $AstraTweaksJson = @'
 {
   "version": 1,
@@ -1684,9 +1684,9 @@ $AstraTweaksJson = @'
     },
     {
       "id": "wu-auto-off",
-      "name": "Desativar atualizações automáticas",
+      "name": "Atualizações automáticas do Windows",
       "category": "Cuidado",
-      "description": "O Windows para de baixar e instalar atualizações sozinho. Você continua podendo atualizar manualmente em Configurações > Windows Update.",
+      "description": "O Windows Update está ligado: ele baixa e instala as correções sozinho, que é o recomendado. Ligue o interruptor abaixo só se quiser que ele pare de atualizar sozinho — você ainda poderá atualizar quando quiser em Configurações > Windows Update.",
       "impact": "Baixo",
       "risk": "Alto",
       "reboot": false,
@@ -1702,7 +1702,7 @@ $AstraTweaksJson = @'
       "silences": [
         "fix-windows-update"
       ],
-      "danger": "Correções de segurança param de chegar. Se usar, lembre de atualizar manualmente pelo menos uma vez por mês."
+      "danger": "Se desligar as atualizações automáticas, as correções de segurança param de chegar. Se fizer isso, lembre de atualizar manualmente pelo menos uma vez por mês."
     },
     {
       "id": "fix-uac",
@@ -3284,12 +3284,14 @@ $AstraXaml = @'
             <TextBlock Text="PROGRAMAS" Style="{StaticResource NavGroup}"/>
             <RadioButton Name="NavPrograms" Style="{StaticResource Nav}" Tag="&#xE71D;"><DockPanel LastChildFill="True"><Border Name="BadgePrograms" DockPanel.Dock="Right" Visibility="Collapsed" CornerRadius="9" Background="#1E3A8A" Padding="7,1,7,2" Margin="6,0,6,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Border.RenderTransform><TextBlock Name="BadgeProgramsText" Text="" FontSize="11" FontWeight="Bold" Foreground="#DBEAFE"/></Border><TextBlock Text="Meus programas"/></DockPanel></RadioButton>
             <RadioButton Name="NavDownloads" Style="{StaticResource Nav}" Tag="&#xE896;"><DockPanel LastChildFill="True"><Border Name="BadgeDownloads" DockPanel.Dock="Right" Visibility="Collapsed" CornerRadius="9" Background="#1E3A8A" Padding="7,1,7,2" Margin="6,0,6,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Border.RenderTransform><TextBlock Name="BadgeDownloadsText" Text="" FontSize="11" FontWeight="Bold" Foreground="#DBEAFE"/></Border><TextBlock Text="Baixar programas"/></DockPanel></RadioButton>
-            <TextBlock Text="ACOMPANHAR E CONSERTAR" Style="{StaticResource NavGroup}"/>
-            <RadioButton Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9F9;" Content="O que está pesando"/>
+            <TextBlock Text="CONSERTAR" Style="{StaticResource NavGroup}"/>
             <RadioButton Name="NavTools" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Ferramentas"/>
+            <RadioButton Name="NavFixs" Style="{StaticResource Nav}" Tag="&#xE713;" Content="FIXS (jogos)"/>
+            <RadioButton Name="NavCompat" Style="{StaticResource Nav}" Tag="&#xE72E;" Content="Compatibilidade"/>
+            <TextBlock Text="ACOMPANHAR" Style="{StaticResource NavGroup}"/>
+            <RadioButton Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9F9;" Content="O que está pesando"/>
             <RadioButton Name="NavHistory" Style="{StaticResource Nav}" Tag="&#xE81C;" Content="Desfazer mudanças"/>
             <TextBlock Text="AVANÇADO" Style="{StaticResource NavGroup}"/>
-            <RadioButton Name="NavCompat" Style="{StaticResource Nav}" Tag="&#xE72E;" Content="Compatibilidade"/>
             <RadioButton Name="NavRisk" Style="{StaticResource Nav}" Tag="&#xE7BA;" Foreground="#F87171" FontWeight="Bold">
               <TextBlock Text="Avançado (cuidado)" FontWeight="SemiBold" Foreground="#F87171"/>
             </RadioButton>
@@ -3904,6 +3906,11 @@ $AstraXaml = @'
         <!-- ========== FERRAMENTAS ========== -->
         <ScrollViewer Name="PageTools" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
           <StackPanel Name="ToolsPanel" Margin="32,6,28,14"/>
+        </ScrollViewer>
+
+        <!-- ========== FIXS ========== -->
+        <ScrollViewer Name="PageFixs" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <StackPanel Name="FixsPanel" Margin="32,6,28,14"/>
         </ScrollViewer>
 
         <!-- ========== COMPATIBILIDADE ========== -->
@@ -5393,7 +5400,81 @@ function Invoke-AstraTool {
             if (New-AstraRestorePoint -Description 'Astra Cleaner - ponto manual') { return 'Ponto de restauração criado.' }
             return 'Não foi possível criar o ponto de restauração. Veja a Atividade para detalhes.'
         }
+        'winupdate' {
+            return (Enable-AstraWindowsUpdate)
+        }
     }
+}
+
+# Reativa o Windows Update por completo, de uma vez: serviços, políticas, pausas e tarefas.
+# Pensado para desfazer "desligadores" (Windows Update Blocker, scripts de debloat) que travam
+# o WU por vários lados ao mesmo tempo. Usa Set-AstraBedrockService, que destrava até serviços
+# bloqueados por ACL (take ownership + remover regras "negar" como SYSTEM).
+function Enable-AstraWindowsUpdate {
+    $changes = New-Object System.Collections.Generic.List[string]
+    $fails = New-Object System.Collections.Generic.List[string]
+    Write-AstraLog 'Windows Update: reativando tudo (serviços, políticas, pausas e tarefas)...'
+
+    # 1) Serviços na configuração de fábrica
+    $svcs = @(
+        @{ Name = 'wuauserv'; Want = 'Manual'; Title = 'Windows Update' }
+        @{ Name = 'UsoSvc'; Want = 'AutomaticDelayed'; Title = 'Orquestrador de Atualizações' }
+        @{ Name = 'WaaSMedicSvc'; Want = 'Manual'; Title = 'Reparo do Windows Update (Medic)' }
+        @{ Name = 'BITS'; Want = 'Manual'; Title = 'Transferência em segundo plano (BITS)' }
+        @{ Name = 'DoSvc'; Want = 'Manual'; Title = 'Otimização de Entrega' }
+        @{ Name = 'cryptsvc'; Want = 'Automatic'; Title = 'Serviços de Criptografia' }
+        @{ Name = 'TrustedInstaller'; Want = 'Manual'; Title = 'Instalador de Módulos do Windows' }
+    )
+    foreach ($s in $svcs) {
+        if (-not (Get-AstraServiceStartup -Name $s.Name)) { continue }  # não existe nesta máquina
+        try { Set-AstraBedrockService -Name $s.Name -Want $s.Want; $changes.Add("$($s.Title) ligado") }
+        catch { Write-AstraLog "  $($s.Title): $($_.Exception.Message)" 'AVISO'; $fails.Add($s.Title) }
+    }
+
+    # 2) Políticas que bloqueiam ou escondem o Windows Update
+    $pol = @(
+        @{ Path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'; Names = @('NoAutoUpdate', 'AUOptions', 'UseWUServer', 'NoAutoRebootWithLoggedOnUsers') }
+        @{ Path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; Names = @('DisableWindowsUpdateAccess', 'DoNotConnectToWindowsUpdateInternetLocations', 'SetDisableUXWUAccess', 'DisableDualScan', 'WUServer', 'WUStatusServer', 'TargetReleaseVersion', 'TargetReleaseVersionInfo', 'ProductVersion') }
+        @{ Path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update'; Names = @('NoAutoUpdate', 'AUOptions') }
+        @{ Path = 'HKLM\SOFTWARE\Microsoft\PolicyManager\default\Update\ActivateUpdate'; Names = @('value') }
+    )
+    $polN = 0
+    foreach ($p in $pol) {
+        foreach ($n in $p.Names) {
+            $v = Get-AstraRegValue -Path $p.Path -Name $n
+            if ($v.Exists) { try { Remove-AstraRegValue -Path $p.Path -Name $n; $polN++; Write-AstraLog "  política removida: $n" } catch { } }
+        }
+    }
+    if ($polN) { $changes.Add("$polN política(s) de bloqueio removida(s)") }
+
+    # 3) Pausas de atualização ("adiar por N dias")
+    $ux = 'HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings'
+    $pauseN = 0
+    foreach ($n in 'PauseUpdatesExpiryTime', 'PauseFeatureUpdatesStartTime', 'PauseFeatureUpdatesEndTime', 'PauseQualityUpdatesStartTime', 'PauseQualityUpdatesEndTime', 'PauseUpdatesStartTime', 'FlightSettingsMaxPauseDays') {
+        $v = Get-AstraRegValue -Path $ux -Name $n
+        if ($v.Exists) { try { Remove-AstraRegValue -Path $ux -Name $n; $pauseN++ } catch { } }
+    }
+    if ($pauseN) { $changes.Add('pausa de atualizações removida') }
+
+    # 4) Tarefas agendadas do Windows Update que tenham sido desativadas
+    $taskN = 0
+    foreach ($base in '\Microsoft\Windows\WindowsUpdate\', '\Microsoft\Windows\UpdateOrchestrator\', '\Microsoft\Windows\InstallService\', '\Microsoft\Windows\WaaSMedic\') {
+        foreach ($t in @(Get-ScheduledTask -TaskPath $base -ErrorAction SilentlyContinue | Where-Object { $_.State -eq 'Disabled' })) {
+            try { Enable-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -ErrorAction Stop | Out-Null; $taskN++ } catch { }
+        }
+    }
+    if ($taskN) { $changes.Add("$taskN tarefa(s) reativada(s)") }
+
+    # 5) Liga os serviços agora
+    foreach ($n in 'wuauserv', 'BITS', 'UsoSvc') { try { Start-Service -Name $n -ErrorAction Stop } catch { } }
+
+    if ($fails.Count) {
+        Write-AstraLog "Windows Update: reativado, mas $($fails.Count) serviço(s) resistiram." 'AVISO'
+        return "Liguei o Windows Update: $($changes -join '; '). Mas estes resistiram: $($fails -join ', '). Quase sempre é um bloqueador ativo (ex.: Windows Update Blocker): abra ele, clique em Ativar/Enable e rode de novo. Reinicie o PC no final."
+    }
+    Write-AstraLog 'Windows Update: tudo reativado.' 'OK'
+    if (-not $changes.Count) { return 'O Windows Update já estava ligado e sem bloqueios. Nada a mudar.' }
+    return "Pronto: $($changes -join '; '). Reinicie o PC e depois abra Configurações > Windows Update > Procurar atualizações."
 }
 # ===== src\core\Events.ps1 =====
 # Análise de desligamentos inesperados e telas azuis a partir dos registros do Windows.
@@ -8833,6 +8914,581 @@ function Set-AstraHvci {
     }
     return (Get-AstraAntiCheatState)
 }
+# ===== src\core\Fixs.ps1 =====
+# Astra Cleaner Optimizations - FIXS: consertos prontos para jogos específicos
+# Minecraft Bedrock (Minecraft for Windows): desde a versão 1.21.120 ele é um jogo GDK (pasta C:\XboxGames)
+# e depende de vários apps e serviços da Microsoft. Aqui o Astra verifica cada um e conserta o que estiver faltando.
+# Todas as funções têm "Astra" no nome para ficarem disponíveis nos runspaces de trabalho.
+
+# Apps da Microsoft que o Minecraft usa. Need: req = sem ele não abre/não entra na conta; rec = recomendado; opt = opcional
+function Get-AstraBedrockPackages {
+    return @(
+        @{ Name = 'Microsoft.WindowsStore'; Title = 'Microsoft Store'; StoreId = ''; Need = 'req'; What = 'Baixa, atualiza e confere a licença do Minecraft.' }
+        @{ Name = 'Microsoft.DesktopAppInstaller'; Title = 'Instalador de Aplicativos (winget)'; StoreId = '9NBLGGH4NNS1'; Need = 'req'; What = 'Usado pelo Astra para instalar o que estiver faltando.' }
+        @{ Name = 'Microsoft.GamingServices'; Title = 'Gaming Services'; StoreId = '9MWPM2CQNLHN'; Need = 'req'; What = 'Base de todo jogo da Microsoft no PC. Sem ele o Minecraft não instala, não atualiza ou dá "falta um componente necessário". O Astra instala e repara com a ferramenta oficial da Xbox, sem precisar da Microsoft Store.' }
+        @{ Name = 'Microsoft.XboxIdentityProvider'; Title = 'Xbox Identity Provider'; StoreId = '9WZDNCRD1HKW'; Need = 'req'; What = 'Faz o login da conta Microsoft/Xbox dentro do jogo (Realms, servidores, amigos e Marketplace).' }
+        @{ Name = 'Microsoft.Xbox.TCUI'; Title = 'Xbox TCUI'; StoreId = '9NKNC0LD5NN6'; Need = 'rec'; What = 'Telas de perfil, amigos e convites da Xbox dentro do jogo.' }
+        @{ Name = 'Microsoft.GamingApp'; Title = 'App Xbox'; StoreId = '9MV0B5HZVK9Z'; Need = 'opt'; What = 'Opcional: o Minecraft não depende do app Xbox, só do Gaming Services. Ele serve apenas como outro jeito de instalar o jogo.' }
+        @{ Name = 'Microsoft.4297127D64EC6'; Title = 'Minecraft Launcher'; StoreId = '9PGW18NPBZV5'; Need = 'opt'; What = 'Launcher oficial (Java e Bedrock). Opcional: o Bedrock também abre pelo menu Iniciar.' }
+    )
+}
+
+# Serviços do Windows. Want = como devem iniciar (padrão do Windows)
+function Get-AstraBedrockServices {
+    return @(
+        @{ Name = 'GamingServices'; Title = 'Gaming Services'; Want = 'Automatic'; Need = 'req'; Pkg = $true }
+        @{ Name = 'GamingServicesNet'; Title = 'Gaming Services (rede)'; Want = 'Automatic'; Need = 'req'; Pkg = $true }
+        @{ Name = 'XblAuthManager'; Title = 'Autenticação Xbox Live'; Want = 'Manual'; Need = 'req' }
+        @{ Name = 'XblGameSave'; Title = 'Salvamento de jogos Xbox Live'; Want = 'Manual'; Need = 'rec' }
+        @{ Name = 'XboxNetApiSvc'; Title = 'Rede Xbox Live (multiplayer)'; Want = 'Manual'; Need = 'rec' }
+        @{ Name = 'XboxGipSvc'; Title = 'Acessórios Xbox (controles)'; Want = 'Manual'; Need = 'opt' }
+        @{ Name = 'GameInputSvc'; Title = 'GameInput (teclado, mouse e controle)'; Want = 'Manual'; Need = 'rec'; Pkg = $true }
+        @{ Name = 'wlidsvc'; Title = 'Assistente de entrada da conta Microsoft'; Want = 'Manual'; Need = 'req' }
+        @{ Name = 'TokenBroker'; Title = 'Gerenciador de contas da Web'; Want = 'Manual'; Need = 'req' }
+        @{ Name = 'InstallService'; Title = 'Instalação da Microsoft Store'; Want = 'Manual'; Need = 'req' }
+        @{ Name = 'ClipSVC'; Title = 'Licenças da Store (ClipSVC)'; Want = 'Manual'; Need = 'req' }
+        @{ Name = 'LicenseManager'; Title = 'Gerenciador de licenças'; Want = 'Manual'; Need = 'req' }
+        @{ Name = 'AppXSvc'; Title = 'Implantação de apps (AppX)'; Want = 'Manual'; Need = 'req' }
+        @{ Name = 'StorSvc'; Title = 'Armazenamento (onde os jogos são instalados)'; Want = 'Manual'; Need = 'rec' }
+        @{ Name = 'wuauserv'; Title = 'Windows Update (a Store depende dele)'; Want = 'Manual'; Need = 'req' }
+        @{ Name = 'BITS'; Title = 'Transferência em segundo plano (BITS)'; Want = 'Manual'; Need = 'req' }
+        @{ Name = 'DoSvc'; Title = 'Otimização de Entrega (downloads da Store)'; Want = 'AutomaticDelayed'; Need = 'req' }
+        @{ Name = 'mpssvc'; Title = 'Firewall do Windows (serviço)'; Want = 'Automatic'; Need = 'req' }
+        @{ Name = 'iphlpsvc'; Title = 'Auxiliar IP (conexão do multiplayer)'; Want = 'Automatic'; Need = 'opt' }
+        @{ Name = 'W32Time'; Title = 'Horário do Windows'; Want = 'Manual'; Need = 'rec' }
+    )
+}
+
+# Políticas que bloqueiam a Store, o Windows Update ou a conta Microsoft
+function Get-AstraBedrockPolicies {
+    return @(
+        @{ Id = 'RemoveWindowsStore'; Path = 'HKLM\SOFTWARE\Policies\Microsoft\WindowsStore'; Name = 'RemoveWindowsStore'; Bad = @(1); Title = 'Microsoft Store bloqueada por política' }
+        @{ Id = 'DisableStoreApps'; Path = 'HKLM\SOFTWARE\Policies\Microsoft\WindowsStore'; Name = 'DisableStoreApps'; Bad = @(1); Title = 'Apps da Store desativados por política' }
+        @{ Id = 'NoWUInternet'; Path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; Name = 'DoNotConnectToWindowsUpdateInternetLocations'; Bad = @(1); Title = 'Store sem acesso aos servidores de download' }
+        @{ Id = 'DisableWUAccess'; Path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; Name = 'DisableWindowsUpdateAccess'; Bad = @(1); Title = 'Windows Update bloqueado por política' }
+        @{ Id = 'DOBypass'; Path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization'; Name = 'DODownloadMode'; Bad = @(100); Title = 'Otimização de Entrega em modo "Bypass"' }
+        @{ Id = 'MsaDisabled'; Path = 'HKLM\SOFTWARE\Policies\Microsoft\MicrosoftAccount'; Name = 'DisableUserAuth'; Bad = @(1); Title = 'Login com conta Microsoft desativado' }
+        @{ Id = 'NoConnectedUser'; Path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'; Name = 'NoConnectedUser'; Bad = @(3); Title = 'Contas Microsoft bloqueadas no Windows' }
+    )
+}
+
+function Get-AstraBedrockHostsPattern {
+    return '(^|\.)(xboxlive\.com|xbox\.com|live\.com|live\.net|microsoftonline\.com|minecraft\.net|minecraftservices\.com|minecraft-services\.net|mojang\.com|playfab\.com|playfabapi\.com|storeedgefd\.dsx\.mp\.microsoft\.com|displaycatalog\.mp\.microsoft\.com|licensing\.mp\.microsoft\.com|delivery\.mp\.microsoft\.com|xsts\.auth\.xboxlive\.com|gamepass\.com)$'
+}
+
+function Get-AstraBedrockHostsLines {
+    $file = Join-Path $env:windir 'System32\drivers\etc\hosts'
+    $hits = @()
+    if (-not (Test-Path -LiteralPath $file)) { return $hits }
+    $pat = Get-AstraBedrockHostsPattern
+    foreach ($l in @(Get-Content -LiteralPath $file -ErrorAction SilentlyContinue)) {
+        $t = ([string]$l).Trim()
+        if (-not $t -or $t.StartsWith('#')) { continue }
+        $parts = @(($t -split '#')[0].Trim() -split '\s+' | Where-Object { $_ })
+        if ($parts.Count -lt 2) { continue }
+        foreach ($h in $parts[1..($parts.Count - 1)]) { if ($h -match $pat) { $hits += $h } }
+    }
+    return @($hits | Select-Object -Unique)
+}
+
+function Get-AstraBedrockAppx {
+    param([string]$Name)
+    $p = $null
+    try { $p = @(Get-AppxPackage -Name $Name -ErrorAction Stop) } catch { }
+    if (-not $p) { try { $p = @(Get-AppxPackage -AllUsers -Name $Name -ErrorAction Stop) } catch { } }
+    return @($p | Where-Object { $_ } | Sort-Object Version -Descending) | Select-Object -First 1
+}
+
+# Diferença do relógio do PC para o time.windows.com, em segundos (null se não deu para medir)
+function Get-AstraClockOffset {
+    try {
+        $out = @(& w32tm.exe /stripchart /computer:time.windows.com /dataonly /samples:1 2>&1 | ForEach-Object { [string]$_ })
+        foreach ($l in $out) {
+            if ($l -match ',\s*([+-]?\d+[\.,]\d+)s') { return [math]::Abs([double]($Matches[1] -replace ',', '.')) }
+        }
+    } catch { }
+    return $null
+}
+
+function Find-AstraMinecraftBedrock {
+    $pkg = $null
+    foreach ($n in 'Microsoft.MinecraftUWP', 'Microsoft.MinecraftWindowsBeta') { if (-not $pkg) { $pkg = Get-AstraBedrockAppx $n } }
+    $dirs = @()
+    foreach ($d in @(Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) {
+        foreach ($sub in 'XboxGames\Minecraft for Windows', 'XboxGames\Minecraft Preview for Windows') {
+            $p = Join-Path $d.Root $sub
+            if (Test-Path -LiteralPath $p) { $dirs += $p }
+        }
+    }
+    $gdk = $false
+    if ($dirs.Count) { $gdk = $true }
+    elseif ($pkg -and $pkg.InstallLocation -match 'XboxGames|WindowsApps\\MSIXVC') { $gdk = $true }
+    return @{ Installed = [bool]($pkg -or $dirs.Count); Version = $(if ($pkg) { [string]$pkg.Version } else { '' }); Gdk = $gdk; Dirs = $dirs; Preview = [bool]($pkg -and $pkg.Name -match 'Beta') }
+}
+
+# Lê tudo e devolve a lista de itens (cada um com Id, Grupo, nível e se dá para consertar)
+function Get-AstraBedrockState {
+    Write-AstraLog 'FIXS: verificando o que o Minecraft Bedrock precisa...'
+    $items = New-Object System.Collections.ArrayList
+    $add = { param($h) [void]$items.Add($h) }
+
+    # Jogo
+    $mc = Find-AstraMinecraftBedrock
+    $build = 0
+    try { $build = [int](Get-AstraRegValue -Path 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name 'CurrentBuildNumber').Value } catch { }
+    & $add @{ Id = 'winver'; Group = 'Jogo'; Title = 'Versão do Windows'; Level = $(if ($build -ge 19041) { 'ok' } else { 'bad' }); Detail = $(if ($build -ge 19041) { "Build ${build}: compatível com o Minecraft for Windows." } else { "Build ${build}: o Minecraft for Windows pede o Windows 10 versão 2004 (build 19041) ou mais novo. Atualize pelo Windows Update." }); Fix = $false }
+    if ($mc.Installed) {
+        $d = "Instalado$(if ($mc.Version) { " (versão $($mc.Version))" })$(if ($mc.Preview) { ', Preview' })."
+        if ($mc.Dirs.Count) { $d += " Pasta: $($mc.Dirs[0])." }
+        if (-not $mc.Gdk) { $d += ' É a versão antiga (UWP): a Microsoft trocou o Bedrock para o formato novo (GDK) na 1.21.120. Atualize pela Microsoft Store.' }
+        & $add @{ Id = 'game'; Group = 'Jogo'; Title = 'Minecraft for Windows (Bedrock)'; Level = $(if ($mc.Gdk) { 'ok' } else { 'warn' }); Detail = $d; Fix = $false; Open = $true }
+    } else {
+        & $add @{ Id = 'game'; Group = 'Jogo'; Title = 'Minecraft for Windows (Bedrock)'; Level = 'info'; Detail = 'Não encontrei o jogo instalado. Conserte os itens abaixo primeiro e depois instale pela Microsoft Store (ou pelo Minecraft Launcher).'; Fix = $false; Store = '9NBLGGH2JHXJ' }
+    }
+
+    # Apps da Microsoft
+    $wg = $null
+    foreach ($p in (Get-AstraBedrockPackages)) {
+        $pk = Get-AstraBedrockAppx $p.Name
+        $lv = 'ok'; $det = "$($p.What)"
+        if ($pk) {
+            $det += " Versão $($pk.Version)."
+            if ([string]$pk.Status -and [string]$pk.Status -ne 'Ok') { $lv = 'bad'; $det += " O Windows marca o pacote como danificado ($($pk.Status)): o Astra registra de novo." }
+            if ($p.Name -eq 'Microsoft.DesktopAppInstaller') {
+                $wg = Test-AstraWinget
+                if ($wg.State -ne 'ok') { $lv = 'bad'; $det += ' O comando winget não está funcionando: o Astra repara.' }
+            }
+        } else {
+            $lv = switch ($p.Need) { 'req' { 'bad' } 'rec' { 'warn' } default { 'info' } }
+            $det += ' Não está instalado.'
+        }
+        # Opcionais só aparecem como informação: o Astra não instala sozinho
+        & $add @{ Id = "pkg:$($p.Name)"; Group = 'Apps da Microsoft'; Title = $p.Title; Level = $lv; Detail = $det; Fix = ($lv -in 'bad', 'warn'); Store = $(if ($lv -eq 'info' -and $p.StoreId) { $p.StoreId } else { $null }) }
+    }
+
+    # Componentes
+    $names = Get-AstraUninstallNames
+    $hasGi = [bool](@($names.Keys | Where-Object { $_ -match '^Microsoft GameInput' }).Count) -or [bool](Get-Service -Name 'GameInputSvc' -ErrorAction SilentlyContinue)
+    & $add @{ Id = 'gameinput'; Group = 'Componentes'; Title = 'Microsoft GameInput'; Level = $(if ($hasGi) { 'ok' } else { 'warn' }); Detail = $(if ($hasGi) { 'Instalado. É o que o Minecraft usa para ler teclado, mouse e controle.' } else { 'Não encontrado. O Minecraft tenta instalar sozinho ao abrir e às vezes trava em "Instalando dependências". O Astra instala pelo winget.' }); Fix = (-not $hasGi) }
+    foreach ($arch in 'x64', 'x86') {
+        $has = [bool](@($names.Keys | Where-Object { $_ -match "Visual C\+\+ (2015-20\d\d|v14).*$arch" }).Count)
+        & $add @{ Id = "vc:$arch"; Group = 'Componentes'; Title = "Visual C++ 2015-2022 ($arch)"; Level = $(if ($has) { 'ok' } else { 'warn' }); Detail = $(if ($has) { 'Instalado.' } else { 'Não instalado. Vários componentes de jogo da Microsoft dependem dele. O Astra baixa do site da Microsoft e confere a assinatura.' }); Fix = (-not $has) }
+    }
+    $vcl = @()
+    try { $vcl = @(Get-AppxPackage -AllUsers -Name 'Microsoft.VCLibs.140.00.UWPDesktop' -ErrorAction Stop | Where-Object { [string]$_.Architecture -match 'X64' }) } catch { try { $vcl = @(Get-AppxPackage -Name 'Microsoft.VCLibs.140.00.UWPDesktop' -ErrorAction Stop) } catch { } }
+    & $add @{ Id = 'vclibs'; Group = 'Componentes'; Title = 'VCLibs para apps (Microsoft.VCLibs.140.00)'; Level = $(if ($vcl.Count) { 'ok' } else { 'warn' }); Detail = $(if ($vcl.Count) { 'Instalado.' } else { 'Biblioteca que o Launcher e apps da Store usam. Não encontrada: o Astra instala o pacote oficial da Microsoft.' }); Fix = (-not $vcl.Count) }
+
+    # Serviços
+    foreach ($s in (Get-AstraBedrockServices)) {
+        $st = Get-AstraServiceStartup -Name $s.Name
+        if ($null -eq $st) {
+            if ($s.Pkg) { continue }   # vem junto com o pacote (já aparece acima)
+            & $add @{ Id = "svc:$($s.Name)"; Group = 'Serviços do Windows'; Title = $s.Title; Level = 'warn'; Detail = "O serviço $($s.Name) não existe neste Windows (pode ter sido removido por algum otimizador). Se o jogo não abrir, use Reparar o Windows em Ferramentas."; Fix = $false }
+            continue
+        }
+        $lv = 'ok'; $det = "$($s.Name): " + $(switch ($st) { 'Automatic' { 'automático' } 'AutomaticDelayed' { 'automático (atraso)' } 'Manual' { 'manual' } 'Disabled' { 'DESATIVADO' } default { $st } })
+        if ($st -eq 'Disabled') { $lv = $(if ($s.Need -eq 'req') { 'bad' } else { 'warn' }); $det += '. Precisa estar ligado para o Minecraft funcionar direito.' }
+        elseif ($s.Want -match '^Automatic' -and $st -eq 'Manual') { $lv = 'warn'; $det += '. O padrão do Windows é automático; em manual a Store e os jogos podem dizer que o Gaming Services não está rodando.' }
+        & $add @{ Id = "svc:$($s.Name)"; Group = 'Serviços do Windows'; Title = $s.Title; Level = $lv; Detail = $det; Fix = ($lv -ne 'ok') }
+    }
+
+    # Bloqueios
+    foreach ($p in (Get-AstraBedrockPolicies)) {
+        $v = Get-AstraRegValue -Path $p.Path -Name $p.Name
+        if ($v.Exists -and (@($p.Bad) -contains [int]$v.Value)) {
+            & $add @{ Id = "pol:$($p.Id)"; Group = 'Bloqueios'; Title = $p.Title; Level = 'bad'; Detail = "Política $($p.Name) = $($v.Value) em $($p.Path). Costuma vir de otimizadores ou scripts de debloat. O Astra faz backup e remove."; Fix = $true }
+        }
+    }
+    $hl = @(Get-AstraBedrockHostsLines)
+    & $add @{ Id = 'hosts'; Group = 'Bloqueios'; Title = 'Arquivo hosts'; Level = $(if ($hl.Count) { 'bad' } else { 'ok' }); Detail = $(if ($hl.Count) { "Bloqueia $($hl.Count) endereço(s) que o Minecraft, a Xbox ou a Store usam: $((@($hl) | Select-Object -First 6) -join ', ')$(if ($hl.Count -gt 6) { '...' }). Isso impede o login e o download. O Astra faz backup e desativa só essas linhas." } else { 'Nenhum endereço da Xbox, Minecraft ou Store bloqueado.' }); Fix = [bool]$hl.Count }
+    $off = Get-AstraClockOffset
+    if ($null -eq $off) {
+        & $add @{ Id = 'clock'; Group = 'Bloqueios'; Title = 'Relógio do PC'; Level = 'info'; Detail = 'Não deu para comparar com o horário da internet (sem conexão ou bloqueado). Relógio errado faz o login da Xbox falhar.'; Fix = $true }
+    } else {
+        & $add @{ Id = 'clock'; Group = 'Bloqueios'; Title = 'Relógio do PC'; Level = $(if ($off -gt 120) { 'bad' } else { 'ok' }); Detail = $(if ($off -gt 120) { "Está $([math]::Round($off)) segundos fora do horário certo. Com o relógio errado o login da conta Microsoft/Xbox falha. O Astra sincroniza." } else { 'Certo (diferença de ' + [math]::Round($off, 1) + ' s).' }); Fix = ($off -gt 120) }
+    }
+
+    $bad = @($items | Where-Object { $_.Level -eq 'bad' }).Count
+    $warn = @($items | Where-Object { $_.Level -eq 'warn' }).Count
+    Write-AstraLog "FIXS: Minecraft Bedrock verificado ($bad problema(s), $warn aviso(s))." $(if ($bad) { 'AVISO' } else { 'OK' })
+    return @{ Items = $items.ToArray(); Game = $mc; Bad = $bad; Warn = $warn; Ext = @((Get-AstraState).applied | Where-Object { $_.id -eq 'ext-xbox' }).Count -gt 0 }
+}
+
+# ---------- Consertos ----------
+function Get-AstraBedrockBackupDir {
+    $d = Join-Path (Get-AstraDataPath) 'backups'
+    if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
+    return $d
+}
+
+# Roda um comando como SYSTEM por uma tarefa agendada temporária. Alguns serviços
+# (Otimização de Entrega, Windows Update travado por "bloqueadores") recusam até o administrador.
+# O script fica na pasta protegida do Astra, onde só administradores escrevem.
+function Invoke-AstraAsSystem {
+    param([Parameter(Mandatory)][string]$Script, [int]$TimeoutSec = 90)
+    $dir = Get-AstraSecureDir -Name 'system'
+    $ps1 = Join-Path $dir 'run.ps1'
+    $log = Join-Path $dir 'out.txt'
+    Set-Content -LiteralPath $ps1 -Value $Script -Encoding UTF8
+    $name = 'AstraCleaner-Fix-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $act = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -NonInteractive -Command `"& '$ps1' *> '$log'`""
+    $pr = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    Register-ScheduledTask -TaskName $name -Action $act -Principal $pr -Force | Out-Null
+    try {
+        Start-ScheduledTask -TaskName $name
+        $t0 = Get-Date
+        do {
+            Start-Sleep -Milliseconds 500
+            $st = [string](Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue).State
+        } while (($st -eq 'Running' -or $st -eq 'Queued') -and ((Get-Date) - $t0).TotalSeconds -lt $TimeoutSec)
+    } finally {
+        Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
+    }
+    $out = if (Test-Path -LiteralPath $log) { (Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue) } else { '' }
+    Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    return [string]$out
+}
+
+function Set-AstraBedrockService {
+    param([string]$Name, [string]$Want)
+    $map = @{ Automatic = 'auto'; AutomaticDelayed = 'delayed-auto'; Manual = 'demand' }
+    $start = switch ($Want) { 'Automatic' { 2 } 'AutomaticDelayed' { 2 } default { 3 } }
+    $done = $false
+    # 1) Do jeito normal
+    try { Set-AstraServiceStartup -Name $Name -Startup $Want; $done = $true } catch { }
+    # 2) Pelo registro (vale depois de reiniciar)
+    if (-not $done) {
+        try {
+            $k = "HKLM\SYSTEM\CurrentControlSet\Services\$Name"
+            Set-AstraRegValue -Path $k -Name 'Start' -Type 'DWord' -Value $start
+            if ($Want -eq 'AutomaticDelayed') { Set-AstraRegValue -Path $k -Name 'DelayedAutostart' -Type 'DWord' -Value 1 }
+            $done = ((Get-AstraServiceStartup -Name $Name) -ne 'Disabled')
+            if ($done) { Write-AstraLog "  ${Name}: ajustado pelo registro (vale depois de reiniciar)." }
+        } catch { }
+    }
+    # 3) Como SYSTEM (o Windows protege alguns serviços até do administrador)
+    if (-not $done) {
+        Write-AstraLog "  ${Name}: o Windows recusou para o administrador. Tentando como SYSTEM..."
+        $delayed = if ($Want -eq 'AutomaticDelayed') { 1 } else { 0 }
+        # Como SYSTEM: assume a posse da chave do serviço, tira bloqueios (regras "negar"), grava o
+        # tipo de inicialização e devolve o dono e as permissões originais (menos os bloqueios).
+        $out = Invoke-AstraAsSystem -Script @"
+`$ErrorActionPreference = 'Continue'
+`$name = '$Name'; `$start = $start; `$delayed = $delayed; `$scMode = '$($map[$Want])'
+sc.exe config `$name start= `$scMode | Out-Null
+if (`$LASTEXITCODE -eq 0) { 'OK sc'; return }
+Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class AstraPriv {
+  [DllImport("advapi32.dll", SetLastError=true)] static extern bool OpenProcessToken(IntPtr h, int acc, out IntPtr tok);
+  [DllImport("advapi32.dll", SetLastError=true)] static extern bool LookupPrivilegeValue(string sys, string name, out long luid);
+  [DllImport("advapi32.dll", SetLastError=true)] static extern bool AdjustTokenPrivileges(IntPtr tok, bool all, ref TP st, int len, IntPtr p, IntPtr r);
+  [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+  [StructLayout(LayoutKind.Sequential, Pack=1)] struct TP { public int Count; public long Luid; public int Attr; }
+  public static bool Enable(string priv) {
+    IntPtr tok; if (!OpenProcessToken(GetCurrentProcess(), 0x28, out tok)) return false;
+    TP tp; tp.Count = 1; tp.Attr = 2; if (!LookupPrivilegeValue(null, priv, out tp.Luid)) return false;
+    return AdjustTokenPrivileges(tok, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero);
+  }
+}
+'@
+foreach (`$p in 'SeTakeOwnershipPrivilege', 'SeRestorePrivilege', 'SeBackupPrivilege') { [void][AstraPriv]::Enable(`$p) }
+`$path = "SYSTEM\CurrentControlSet\Services\`$name"
+`$admins = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-544')
+`$system = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-18')
+`$hk = [Microsoft.Win32.Registry]::LocalMachine
+`$k = `$hk.OpenSubKey(`$path, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]::ReadPermissions)
+`$orig = `$k.GetAccessControl('All'); `$k.Close()
+`$k = `$hk.OpenSubKey(`$path, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]::TakeOwnership)
+`$a = New-Object System.Security.AccessControl.RegistrySecurity; `$a.SetOwner(`$admins); `$k.SetAccessControl(`$a); `$k.Close()
+`$k = `$hk.OpenSubKey(`$path, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]::ChangePermissions)
+`$a = `$k.GetAccessControl('Access')
+foreach (`$r in @(`$a.GetAccessRules(`$true, `$false, [System.Security.Principal.SecurityIdentifier]))) { if (`$r.AccessControlType -eq 'Deny') { [void]`$a.RemoveAccessRuleSpecific(`$r) } }
+foreach (`$sid in `$system, `$admins) { `$a.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule(`$sid, 'FullControl', 'ContainerInherit', 'None', 'Allow'))) }
+`$k.SetAccessControl(`$a); `$k.Close()
+`$k = `$hk.OpenSubKey(`$path, `$true)
+`$k.SetValue('Start', `$start, 'DWord')
+if (`$delayed) { `$k.SetValue('DelayedAutostart', 1, 'DWord') }
+`$k.Close()
+'OK registro'
+# Devolve dono e permissões originais, sem as regras de bloqueio
+try {
+  foreach (`$r in @(`$orig.GetAccessRules(`$true, `$false, [System.Security.Principal.SecurityIdentifier]))) { if (`$r.AccessControlType -eq 'Deny') { [void]`$orig.RemoveAccessRuleSpecific(`$r) } }
+  `$k = `$hk.OpenSubKey(`$path, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, ([System.Security.AccessControl.RegistryRights]::ChangePermissions -bor [System.Security.AccessControl.RegistryRights]::TakeOwnership))
+  `$k.SetAccessControl(`$orig); `$k.Close(); 'OK permissoes restauradas'
+} catch { "AVISO permissoes: `$(`$_.Exception.Message)" }
+"@
+        $done = ((Get-AstraServiceStartup -Name $Name) -ne 'Disabled')
+        if (-not $done) {
+            $msg = (($out -split "`r?`n") | Where-Object { $_ -match '\w' } | Select-Object -Last 2) -join ' '
+            throw "O Windows não deixou ligar o serviço $Name, nem como SYSTEM ($msg). Algum programa travou as permissões dele (por exemplo o Windows Update Blocker ou o WUB: abra o programa e clique em Ativar/Enable). Depois clique em Consertar de novo."
+        }
+        Write-AstraLog "  ${Name}: ligado como SYSTEM." 'OK'
+    }
+    if ($Want -match '^Automatic') { try { Start-Service -Name $Name -ErrorAction Stop } catch { } }
+}
+
+# Instala um app da Microsoft Store pelo winget; se não der, abre a página dele na Store
+function Install-AstraStoreApp {
+    param([string]$StoreId, [string]$Title)
+    $wg = Test-AstraWinget
+    if ($wg.State -ne 'ok') { try { [void](Install-AstraWinget); $wg = Test-AstraWinget } catch { Write-AstraLog "  winget: $($_.Exception.Message)" 'AVISO' } }
+    if ($wg.State -eq 'ok') {
+        Write-AstraLog "FIXS: instalando $Title pela Microsoft Store..."
+        $out = @(& $wg.Path install --id $StoreId --source msstore --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1 | ForEach-Object { [string]$_ })
+        $code = $LASTEXITCODE
+        if ($code -eq 0 -or ($out -join ' ') -match 'already installed|já está instalado|No newer|Nenhuma atualização') { Write-AstraLog "  $Title instalado." 'OK'; return $true }
+        Write-AstraLog "  winget terminou com código $code. $((@($out | Where-Object { $_ -match '\w' }) | Select-Object -Last 2) -join ' ')" 'AVISO'
+    }
+    Write-AstraLog "  Abrindo a página de $Title na Microsoft Store para instalar na mão." 'AVISO'
+    try { Start-Process "ms-windows-store://pdp/?productid=$StoreId" } catch { }
+    return $false
+}
+
+function Register-AstraAppx {
+    param([string]$Name)
+    $ok = $false
+    foreach ($p in @(Get-AppxPackage -AllUsers -Name $Name -ErrorAction SilentlyContinue)) {
+        try { Add-AppxPackage -RegisterByFamilyName -MainPackage $p.PackageFamilyName -ErrorAction Stop; $ok = $true; break } catch { }
+        $m = Join-Path $p.InstallLocation 'AppxManifest.xml'
+        if (Test-Path -LiteralPath $m) { try { Add-AppxPackage -DisableDevelopmentMode -Register $m -ErrorAction Stop; $ok = $true; break } catch { Write-AstraLog "  ${Name}: $($_.Exception.Message)" 'AVISO' } }
+    }
+    return $ok
+}
+
+function Install-AstraBedrockVc {
+    param([string]$Arch)
+    $dir = Get-AstraSecureDir -Name "vc-$Arch"
+    $file = Join-Path $dir "vc_redist.$Arch.exe"
+    Write-AstraLog "FIXS: baixando o Visual C++ 2015-2022 ($Arch) da Microsoft..."
+    Get-AstraFileFromWeb "https://aka.ms/vs/17/release/vc_redist.$Arch.exe" $file
+    $sig = Test-AstraSignature -Path $file -Signer 'Microsoft'
+    if (-not $sig.Ok) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue; throw "assinatura inválida ($($sig.Status))" }
+    $p = Start-Process -FilePath $file -ArgumentList '/install /quiet /norestart' -Wait -PassThru -WindowStyle Hidden
+    Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    if ($p.ExitCode -notin 0, 1638, 3010) { throw "o instalador terminou com código $($p.ExitCode)" }
+    Write-AstraLog "  Visual C++ ($Arch) instalado." 'OK'
+}
+
+function Install-AstraBedrockVcLibs {
+    $dir = Get-AstraSecureDir -Name 'vclibs'
+    $file = Join-Path $dir 'Microsoft.VCLibs.x64.14.00.Desktop.appx'
+    Write-AstraLog 'FIXS: baixando o VCLibs da Microsoft...'
+    Get-AstraFileFromWeb 'https://aka.ms/Microsoft.VCLibs.x64.14.00.Desktop.appx' $file
+    $sig = Test-AstraSignature -Path $file -Signer 'Microsoft'
+    if (-not $sig.Ok) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue; throw "assinatura inválida ($($sig.Status))" }
+    try { Add-AppxPackage -Path $file -ErrorAction Stop }
+    catch { if ($_.Exception.Message -notmatch '0x80073D06|higher version|versão superior') { throw } }
+    Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    Write-AstraLog '  VCLibs instalado.' 'OK'
+}
+
+function Install-AstraBedrockGameInput {
+    $wg = Test-AstraWinget
+    if ($wg.State -ne 'ok') { [void](Install-AstraWinget); $wg = Test-AstraWinget }
+    if ($wg.State -ne 'ok') { throw 'o winget não está funcionando' }
+    for ($i = 0; $i -lt 2; $i++) {
+        Write-AstraLog 'FIXS: instalando o Microsoft GameInput...'
+        $out = @(& $wg.Path install --id Microsoft.GameInput --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1 | ForEach-Object { [string]$_ })
+        if ($LASTEXITCODE -eq 0 -or ($out -join ' ') -match 'already installed|já está instalado') { Write-AstraLog '  GameInput instalado.' 'OK'; return }
+        # 1618 = outra instalação em andamento (o erro "Another installation is in progress" do Minecraft)
+        if (($out -join ' ') -match '1618|another installation|outra instalação') {
+            Write-AstraLog '  Outra instalação estava travada; reiniciando o Windows Installer e tentando de novo...'
+            Restart-Service -Name msiserver -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 3
+            continue
+        }
+        throw "winget terminou com código $LASTEXITCODE"
+    }
+    throw 'o Windows Installer continua ocupado. Reinicie o PC e tente de novo.'
+}
+
+function Repair-AstraBedrockHosts {
+    $file = Join-Path $env:windir 'System32\drivers\etc\hosts'
+    $bak = Join-Path (Get-AstraBedrockBackupDir) ('hosts-{0}.bak' -f (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    Copy-Item -LiteralPath $file -Destination $bak -Force
+    $pat = Get-AstraBedrockHostsPattern
+    $n = 0
+    $lines = @(Get-Content -LiteralPath $file -ErrorAction Stop) | ForEach-Object {
+        $l = [string]$_
+        $t = $l.Trim()
+        $hit = $false
+        if ($t -and -not $t.StartsWith('#')) {
+            $parts = @(($t -split '#')[0].Trim() -split '\s+' | Where-Object { $_ })
+            if ($parts.Count -ge 2) { foreach ($h in $parts[1..($parts.Count - 1)]) { if ($h -match $pat) { $hit = $true } } }
+        }
+        if ($hit) { $n++; "# [Astra FIXS] $l" } else { $l }
+    }
+    $item = Get-Item -LiteralPath $file -Force
+    if ($item.IsReadOnly) { $item.IsReadOnly = $false }
+    [System.IO.File]::WriteAllLines($file, [string[]]$lines, (New-Object System.Text.UTF8Encoding($false)))
+    & ipconfig.exe /flushdns 2>&1 | Out-Null
+    Write-AstraLog "FIXS: $n linha(s) do hosts desativada(s). Backup em $bak" 'OK'
+}
+
+function Sync-AstraBedrockClock {
+    if ((Get-AstraServiceStartup -Name 'W32Time') -eq 'Disabled') { Set-AstraBedrockService -Name 'W32Time' -Want 'Manual' }
+    try { Start-Service -Name W32Time -ErrorAction Stop } catch { }
+    $out = (& w32tm.exe /resync /force 2>&1) -join ' '
+    if ($LASTEXITCODE -ne 0) {
+        & w32tm.exe /config /manualpeerlist:'time.windows.com,0x9' /syncfromflags:manual /update 2>&1 | Out-Null
+        Start-Sleep -Seconds 2
+        $out = (& w32tm.exe /resync /force 2>&1) -join ' '
+    }
+    if ($LASTEXITCODE -eq 0) { Write-AstraLog 'FIXS: relógio sincronizado com time.windows.com.' 'OK' } else { Write-AstraLog "FIXS: não consegui sincronizar o relógio ($out). Ajuste em Configurações > Hora e idioma > Sincronizar agora." 'AVISO' }
+}
+
+function Reset-AstraStoreCache {
+    Write-AstraLog 'FIXS: limpando o cache da Microsoft Store (wsreset)...'
+    $p = Start-Process -FilePath (Join-Path $env:windir 'System32\wsreset.exe') -PassThru -WindowStyle Hidden
+    if (-not $p.WaitForExit(120000)) { Write-AstraLog '  wsreset demorou demais; seguindo.' 'AVISO' }
+    Start-Sleep -Seconds 2
+    Get-Process -Name 'WinStore.App' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Write-AstraLog '  Cache da Store limpo.' 'OK'
+}
+
+# Instala/repara o Gaming Services com a Gaming Services Repair Tool oficial da Xbox (não depende da Microsoft Store).
+# Link da página de suporte da Xbox: https://support.xbox.com/help/games-apps/troubleshooting/gaming-services-repair-tool
+function Invoke-AstraGamingRepairTool {
+    $dir = Get-AstraSecureDir -Name 'gamingrepair'
+    $file = Join-Path $dir 'GamingRepairTool.exe'
+    Write-AstraLog 'FIXS: baixando a Gaming Services Repair Tool oficial (aka.ms/GamingRepairTool)...'
+    try { Get-AstraFileFromWeb 'https://aka.ms/GamingRepairTool' $file }
+    catch {
+        Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+        try { Start-Process 'https://support.xbox.com/help/games-apps/troubleshooting/gaming-services-repair-tool' } catch { }
+        throw "não consegui baixar ($($_.Exception.Message)); abri a página oficial para baixar na mão"
+    }
+    $sig = Test-AstraSignature -Path $file -Signer 'Microsoft'
+    if (-not $sig.Ok) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue; throw "assinatura inválida ($($sig.Status), $($sig.Signer)): o arquivo foi apagado sem rodar" }
+    Write-AstraLog "  Assinatura válida de $($sig.Signer). Abrindo a ferramenta: ela roda numa janela preta e no final pergunta Y/N (é só a opinião sobre a ferramenta)." 'OK'
+    foreach ($svc in 'GamingServices', 'GamingServicesNet') { if ((Get-AstraServiceStartup -Name $svc) -eq 'Disabled') { Set-AstraBedrockService -Name $svc -Want 'Automatic' } }
+    $p = Start-Process -FilePath $file -WorkingDirectory $dir -PassThru
+    if (-not $p.WaitForExit(1800000)) { Write-AstraLog '  A ferramenta ainda está aberta; seguindo. Responda Y/N na janela dela para fechar.' 'AVISO' }
+    elseif ($p.ExitCode -ne 0) {
+        $hex = ''
+        try { $hex = '0x{0:X8}' -f ([int]$p.ExitCode) } catch { }
+        Write-AstraLog "  A ferramenta terminou com código $($p.ExitCode) ($hex)." 'AVISO'
+    }
+    $code = 0
+    try { $code = [int]$p.ExitCode } catch { }
+    Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($svc in 'GamingServices', 'GamingServicesNet') { try { Start-Service -Name $svc -ErrorAction Stop } catch { } }
+    if (-not (Get-AstraBedrockAppx 'Microsoft.GamingServices')) {
+        # 0x8007007E (módulo não encontrado) costuma aparecer quando o Windows Update ou a Otimização de Entrega
+        # acabaram de ser religados: o Windows só carrega esses serviços direito depois de reiniciar
+        if ($code -eq -2147023746 -or $Script:AstraSvcJustFixed) { throw 'o Windows precisa reiniciar antes (os serviços de download acabaram de ser religados). Reinicie o PC e clique em Consertar de novo no Gaming Services' }
+        throw 'o Gaming Services ainda não aparece instalado. Reinicie o PC e rode de novo'
+    }
+    Write-AstraLog '  Gaming Services instalado e reparado.' 'OK'
+}
+
+# Copia os mundos, packs e configurações para Documentos (antes de reinstalar ou mexer)
+function Backup-AstraBedrockWorlds {
+    $docs = [Environment]::GetFolderPath('MyDocuments')
+    $dest = Join-Path $docs ('Astra - Backup Minecraft\{0}' -f (Get-Date -Format 'yyyy-MM-dd_HHmm'))
+    $src = @(
+        @{ P = Join-Path $env:APPDATA 'Minecraft Bedrock'; N = 'Minecraft Bedrock' }
+        @{ P = Join-Path $env:APPDATA 'Minecraft Bedrock Preview'; N = 'Minecraft Bedrock Preview' }
+        @{ P = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.MinecraftUWP_8wekyb3d8bbwe\LocalState\games\com.mojang'; N = 'UWP antigo\com.mojang' }
+    )
+    $n = 0
+    foreach ($s in $src) {
+        if (-not (Test-Path -LiteralPath $s.P)) { continue }
+        $to = Join-Path $dest $s.N
+        Write-AstraLog "FIXS: copiando $($s.P)..."
+        New-Item -ItemType Directory -Path $to -Force | Out-Null
+        & robocopy.exe $s.P $to /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP 2>&1 | Out-Null
+        if ($LASTEXITCODE -lt 8) { $n++ } else { Write-AstraLog "  robocopy terminou com código $LASTEXITCODE." 'AVISO' }
+    }
+    if ($n -eq 0) { Write-AstraLog 'FIXS: não encontrei mundos do Minecraft Bedrock neste usuário.' 'AVISO'; return '' }
+    Write-AstraLog "FIXS: backup salvo em $dest" 'OK'
+    return $dest
+}
+
+# Aplica os consertos escolhidos (Ids da lista de Get-AstraBedrockState) e ferramentas (tool:*)
+function Invoke-AstraBedrockFix {
+    param([string[]]$Ids = @(), [switch]$RestorePoint)
+    $done = New-Object System.Collections.ArrayList; $fail = New-Object System.Collections.ArrayList; $notes = New-Object System.Collections.ArrayList
+    $ids = @($Ids | Where-Object { $_ })
+    if ($RestorePoint) { [void](New-AstraRestorePoint -Description 'Astra Cleaner - antes do FIXS Minecraft') }
+    $run = {
+        param([string]$Label, [scriptblock]$Do)
+        try { & $Do; [void]$done.Add($Label) } catch { Write-AstraLog "FIXS: $Label falhou: $($_.Exception.Message)" 'AVISO'; [void]$fail.Add($Label) }
+    }
+
+    # 1. Serviços (se o "Serviços do Xbox" do modo Extremo estiver aplicado, desfaz ele, que volta tudo como era)
+    $svcIds = @($ids | Where-Object { $_ -like 'svc:*' })
+    if ($svcIds.Count) {
+        if (@((Get-AstraState).applied | Where-Object { $_.id -eq 'ext-xbox' }).Count -and @($svcIds | Where-Object { $_ -match 'Xbl|Xbox' }).Count) {
+            Write-AstraLog 'FIXS: desfazendo "Serviços do Xbox" (Extremo), que desliga o login da Xbox.'
+            [void](Undo-AstraTweak -Id 'ext-xbox')
+            [void]$notes.Add('Desfiz o ajuste Extremo "Serviços do Xbox".')
+        }
+        $all = Get-AstraBedrockServices
+        foreach ($id in $svcIds) {
+            $s = $all | Where-Object { "svc:$($_.Name)" -eq $id } | Select-Object -First 1
+            if (-not $s) { continue }
+            $cur = Get-AstraServiceStartup -Name $s.Name
+            if ($null -eq $cur -or $cur -eq $s.Want -or ($cur -match '^Automatic' -and $s.Want -eq 'Manual')) { continue }
+            & $run $s.Title { Write-AstraLog "FIXS: serviço $($s.Name) -> $($s.Want)"; Set-AstraBedrockService -Name $s.Name -Want $s.Want; if ($s.Name -in 'wuauserv', 'DoSvc', 'BITS', 'InstallService', 'AppXSvc', 'ClipSVC') { $Script:AstraSvcJustFixed = $true } }
+        }
+    }
+    # 2. Políticas
+    foreach ($p in (Get-AstraBedrockPolicies)) {
+        if ($ids -notcontains "pol:$($p.Id)") { continue }
+        & $run $p.Title {
+            $bak = Join-Path (Get-AstraBedrockBackupDir) ('politica-{0}-{1}.reg' -f $p.Id, (Get-Date -Format 'yyyyMMdd-HHmmss'))
+            & reg.exe export ($p.Path -replace '^HKLM', 'HKEY_LOCAL_MACHINE') $bak /y 2>&1 | Out-Null
+            Remove-AstraRegValue -Path $p.Path -Name $p.Name
+            Write-AstraLog "FIXS: política $($p.Name) removida (backup em $bak)." 'OK'
+        }
+    }
+    # 3. hosts e relógio
+    if ($ids -contains 'hosts') { & $run 'Arquivo hosts' { Repair-AstraBedrockHosts } }
+    if ($ids -contains 'clock') { & $run 'Relógio do PC' { Sync-AstraBedrockClock } }
+    # 4. Componentes
+    if ($ids -contains 'pkg:Microsoft.DesktopAppInstaller') { & $run 'Instalador de Aplicativos (winget)' { Write-AstraLog ([string](Install-AstraWinget)) } }
+    if ($ids -contains 'vc:x64') { & $run 'Visual C++ (x64)' { Install-AstraBedrockVc -Arch 'x64' } }
+    if ($ids -contains 'vc:x86') { & $run 'Visual C++ (x86)' { Install-AstraBedrockVc -Arch 'x86' } }
+    if ($ids -contains 'vclibs') { & $run 'VCLibs' { Install-AstraBedrockVcLibs } }
+    if ($ids -contains 'gameinput') { & $run 'Microsoft GameInput' { Install-AstraBedrockGameInput } }
+    # 5. Gaming Services: sempre pela ferramenta oficial de reparo da Xbox, sem depender da Store
+    if ($ids -contains 'pkg:Microsoft.GamingServices' -or $ids -contains 'tool:gamingservices') { & $run 'Gaming Services (ferramenta oficial de reparo)' { Invoke-AstraGamingRepairTool } }
+    # 6. Outros apps da Microsoft (Store primeiro, porque os outros vêm dela)
+    foreach ($p in (Get-AstraBedrockPackages)) {
+        if ($p.Name -in 'Microsoft.DesktopAppInstaller', 'Microsoft.GamingServices' -or $ids -notcontains "pkg:$($p.Name)") { continue }
+        & $run $p.Title {
+            $pk = Get-AstraBedrockAppx $p.Name
+            if ($pk) {
+                Write-AstraLog "FIXS: registrando de novo $($p.Title)..."
+                if (-not (Register-AstraAppx $p.Name)) { if ($p.StoreId) { if (-not (Install-AstraStoreApp -StoreId $p.StoreId -Title $p.Title)) { throw 'abri a Store para concluir' } } else { throw 'não deu para registrar' } }
+            } elseif ($p.Name -eq 'Microsoft.WindowsStore') {
+                Write-AstraLog 'FIXS: reinstalando a Microsoft Store (wsreset -i)...'
+                $x = Start-Process -FilePath (Join-Path $env:windir 'System32\wsreset.exe') -ArgumentList '-i' -PassThru -WindowStyle Hidden
+                [void]$x.WaitForExit(300000)
+                if (-not (Get-AstraBedrockAppx $p.Name)) { throw 'a Store ainda não apareceu; ela termina de instalar sozinha em alguns minutos' }
+            } else {
+                if (-not (Install-AstraStoreApp -StoreId $p.StoreId -Title $p.Title)) { throw 'abri a Store para concluir' }
+            }
+            if ($p.Name -eq 'Microsoft.GamingServices') { foreach ($svc in 'GamingServices', 'GamingServicesNet') { try { Start-Service -Name $svc -ErrorAction Stop } catch { } } }
+        }
+    }
+    # 7. Ferramentas
+    if ($ids -contains 'tool:backup') { & $run 'Backup dos mundos' { $d = Backup-AstraBedrockWorlds; if ($d) { [void]$notes.Add("Backup salvo em $d") } else { throw 'nenhum mundo encontrado' } } }
+    if ($ids -contains 'tool:reregister') {
+        & $run 'Registrar de novo os apps da Xbox e da Store' {
+            foreach ($n in 'Microsoft.WindowsStore', 'Microsoft.StorePurchaseApp', 'Microsoft.DesktopAppInstaller', 'Microsoft.XboxIdentityProvider', 'Microsoft.Xbox.TCUI', 'Microsoft.4297127D64EC6') {
+                if (Get-AstraBedrockAppx $n) { Write-AstraLog "FIXS: registrando $n..."; [void](Register-AstraAppx $n) }
+            }
+        }
+    }
+    if ($ids -contains 'tool:wsreset') { & $run 'Cache da Microsoft Store' { Reset-AstraStoreCache } }
+
+    Write-AstraLog "FIXS: $($done.Count) conserto(s) feito(s)$(if ($fail.Count) { ", $($fail.Count) com problema" })." $(if ($fail.Count) { 'AVISO' } else { 'OK' })
+    $state = Get-AstraBedrockState
+    return @{ Done = $done.ToArray(); Fail = $fail.ToArray(); Notes = $notes.ToArray(); State = $state }
+}
 # ===== src\ui\Gui.ps1 =====
 # Astra Cleaner Optimizations - interface WPF
 # O trabalho pesado roda em um runspace separado para a janela não travar.
@@ -9104,19 +9760,20 @@ function Set-AstraPulse {
 function Show-AstraPage {
     param([string]$Page)
     $map = [ordered]@{
-        Dashboard = @('PageDashboard', 'Início', 'Como está o seu PC agora e por onde começar', '')
-        Diag      = @('PageDiag', 'Verificar problemas', 'O Astra olha o PC inteiro e lista o que está errado ou atrasando, do mais importante para o menos', 'DiagPanel')
-        Tweaks    = @('PageTweaks', 'Ajustes do Windows', 'Ligue o que quiser e clique em Aplicar. Cada ajuste explica o que faz, e tudo pode ser desfeito.', 'TweaksPanel')
-        Clean     = @('PageClean', 'Limpar espaço', 'Apaga arquivos temporários e caches que só ocupam lugar. Seus arquivos pessoais não são tocados.', 'CleanGrid')
-        Programs  = @('PagePrograms', 'Meus programas', 'Atualize, instale ou remova programas, e tire os apps que vêm de fábrica com o Windows', 'ProgPanel')
-        Downloads = @('PageDownloads', 'Baixar programas', 'Drivers, componentes, jogos e programas baixados direto do site oficial, com verificação de assinatura', 'DlPanel')
-        Game      = @('PageGame', 'Jogos: FPS e lag', 'O que realmente muda o FPS e o input lag no seu PC. Comece pelo botão verde lá em cima.', 'GamePanel')
-        Monitor   = @('PageMonitor', 'O que está pesando', 'Veja ao vivo o que está usando processador, memória e disco, e feche o que estiver atrapalhando', 'ProcPanel')
-        Startup   = @('PageStartup', 'Programas ao ligar', 'Escolha o que abre sozinho quando o Windows liga. Menos coisas = PC pronto mais rápido.', 'StartupPanel')
-        Tools     = @('PageTools', 'Ferramentas', 'Consertos de 1 clique e testes, separados por assunto', 'ToolsPanel')
-        Compat    = @('PageCompat', 'Compatibilidade', 'O que o anti-cheat do Valorant, LoL e FACEIT pode exigir, item por item, e como deixar cada um certo', 'CompatPanel')
-        History   = @('PageHistory', 'Desfazer mudanças', 'Tudo o que o Astra mudou no seu PC. Clique em Desfazer e volta exatamente como era antes.', 'HistoryPanel')
-        Risk      = @('PageRisk', 'Avançado (cuidado)', 'Opções que trocam segurança ou recursos do Windows por desempenho. Leia o aviso de cada uma antes.', 'RiskPanel')
+        Dashboard = @('PageDashboard', 'Início', 'Resumo do PC e por onde começar', '')
+        Diag      = @('PageDiag', 'Verificar problemas', 'O que está errado ou atrasando, por ordem de importância', 'DiagPanel')
+        Tweaks    = @('PageTweaks', 'Ajustes do Windows', 'Ligue o que quiser e clique em Aplicar. Tudo tem desfazer.', 'TweaksPanel')
+        Clean     = @('PageClean', 'Limpar espaço', 'Apaga temporários e caches. Nada pessoal é tocado.', 'CleanGrid')
+        Programs  = @('PagePrograms', 'Meus programas', 'Atualizar, instalar, desinstalar e tirar apps de fábrica', 'ProgPanel')
+        Downloads = @('PageDownloads', 'Baixar programas', 'Direto da fonte oficial, com a assinatura conferida', 'DlPanel')
+        Game      = @('PageGame', 'Jogos: FPS e lag', 'Mais FPS e menos lag. Comece pelo botão verde.', 'GamePanel')
+        Monitor   = @('PageMonitor', 'O que está pesando', 'O que usa processador, memória e disco agora', 'ProcPanel')
+        Startup   = @('PageStartup', 'Programas ao ligar', 'O que abre junto com o Windows. Menos = liga mais rápido.', 'StartupPanel')
+        Tools     = @('PageTools', 'Ferramentas', 'Consertos de 1 clique e testes, por assunto', 'ToolsPanel')
+        Fixs      = @('PageFixs', 'FIXS', 'Conserta jogos que não abrem. A começar pelo Minecraft Bedrock.', 'FixsPanel')
+        Compat    = @('PageCompat', 'Compatibilidade', 'Anti-cheat, TPM, Secure Boot e Windows 11, item por item', 'CompatPanel')
+        History   = @('PageHistory', 'Desfazer mudanças', 'Desfaça qualquer mudança e volte como era', 'HistoryPanel')
+        Risk      = @('PageRisk', 'Avançado (cuidado)', 'Trocam segurança por desempenho. Leia os avisos.', 'RiskPanel')
     }
     $changed = $Script:CurrentPage -ne $Page
     $Script:CurrentPage = $Page
@@ -9141,6 +9798,7 @@ function Show-AstraPage {
     $Script:Sync.ProcOn = ($Page -eq 'Monitor')
     if ($Page -eq 'Monitor') { Start-AstraProcMonitor; $Script:ProcSeen = $null }
     if ($Page -eq 'Compat' -and -not $Script:CompatLoading -and -not $Script:Job) { Start-AstraCompatCheck }
+    if ($Page -eq 'Fixs' -and -not $Script:FixsData -and -not $Script:FixsLoading -and -not $Script:Job) { Start-AstraBedrockCheck }
     if ($Page -eq 'Game' -and -not $Script:GameData -and -not $Script:GameLoading -and -not $Script:Job) { Start-AstraGameCheck }
     if ($Page -eq 'Downloads') {
         Build-AstraDlFilters
@@ -9365,13 +10023,12 @@ function New-AstraAlertBadge {
 
 function New-AstraTweakRow {
     param($T, [switch]$Risk)
-    $tone = if ($Risk) { 'risk' } else { 'normal' }
+    $tone = 'normal'
     $row = New-AstraRow -Tone $tone
     $row.Cursor = [System.Windows.Input.Cursors]::Hand
-    $cols = if ($Risk) { @('auto', '1', 'auto') } else { @('1', 'auto') }
+    $cols = @('1', 'auto')
     $g = New-AstraGrid $cols
     $col = 0
-    if ($Risk) { [void]$g.Children.Add((New-AstraAlertBadge 24)); $col = 1 }
     $mid = New-Object System.Windows.Controls.StackPanel
     [System.Windows.Controls.Grid]::SetColumn($mid, $col)
     $line = New-Object System.Windows.Controls.WrapPanel
@@ -9379,7 +10036,7 @@ function New-AstraTweakRow {
     $metaParts = @("impacto $($T.impact.ToLower())")
     if ($T.risk -ne 'Baixo') { $metaParts += "risco $($T.risk.ToLower())" }
     if ($T.reboot) { $metaParts += 'requer reinício' }
-    $meta = New-AstraText -Text ($metaParts -join '  ·  ') -Size 12 -Color $(if ($Risk) { '#9F6B70' } else { '#55555C' })
+    $meta = New-AstraText -Text ($metaParts -join '  ·  ') -Size 12 -Color '#55555C'
     $meta.Margin = New-AstraThickness 12 1 0 0
     $meta.VerticalAlignment = 'Center'
     [void]$line.Children.Add($meta)
@@ -9398,7 +10055,7 @@ function New-AstraTweakRow {
     [void]$mid.Children.Add($desc)
     [void]$mid.Children.Add((New-AstraTweakAxisPanel $T.id))
     if ($Risk -and $T.danger) {
-        $dg = New-AstraText -Text ("Risco: " + $T.danger) -Size 12 -Color '#F87171' -Wrap
+        $dg = New-AstraText -Text ("Atenção: " + $T.danger) -Size 12 -Color '#A1A1AA' -Wrap
         $dg.Margin = New-AstraThickness 0 6 0 0
         [void]$mid.Children.Add($dg)
     }
@@ -9449,11 +10106,17 @@ function Update-AstraRowVisual {
     param([string]$Id)
     $it = $Script:TweakItems[$Id]
     if ($Script:Pending.ContainsKey($Id)) {
-        $it.Row.BorderBrush = New-AstraBrush $(if ($it.Risk) { '#F87171' } else { '#8A8A93' })
+        $it.Row.BorderBrush = New-AstraBrush '#8A8A93'
         $it.State.Text = if ($Script:Pending[$Id]) { '•  será ligada' } else { '•  será desligada' }
+        $it.State.Foreground = New-AstraBrush '#F4F4F5'
     } else {
         $it.Row.BorderBrush = New-AstraBrush $it.Border
-        $it.State.Text = ''
+        if ([bool]($Script:LastStatus -and $Script:LastStatus[$Id])) {
+            $it.State.Text = '●  ativo'
+            $it.State.Foreground = New-AstraBrush '#4ADE80'
+        } else {
+            $it.State.Text = ''
+        }
     }
 }
 
@@ -10485,6 +11148,7 @@ Invoke-AstraTool -Id $Id
 function Get-AstraToolDefs {
     return @(
         @{ Id = 'repair'; Glyph = 0xE90F; Title = 'Reparar arquivos do Windows'; Desc = 'Roda o DISM e o SFC para encontrar e consertar arquivos corrompidos do sistema. Resolve erros estranhos, travamentos e programas que não abrem.'; Time = '15 a 30 minutos'; Confirm = $true }
+        @{ Id = 'winupdate'; Glyph = 0xE895; Title = 'Reativar o Windows Update'; Desc = 'Liga de uma vez tudo o que o Windows Update precisa: os serviços, as políticas de bloqueio, as pausas e as tarefas agendadas. Não deixa pela metade. Use quando o Update foi desligado por outro otimizador ou por um "Windows Update Blocker".'; Time = 'menos de 1 minuto'; Confirm = $true }
         @{ Id = 'network'; Glyph = 0xE968; Title = 'Resetar a rede'; Desc = 'Reseta o Winsock, o TCP/IP e o cache de DNS. Use quando a internet estiver estranha, sites não abrirem ou o ping estiver instável. Pede reinício.'; Time = 'menos de 1 minuto'; Confirm = $true }
         @{ Id = 'dns'; Glyph = 0xE774; Title = 'Limpar cache de DNS'; Desc = 'Resolve sites que não carregam ou abrem uma versão antiga depois de mudanças no provedor.'; Time = 'instantâneo'; Confirm = $false }
         @{ Id = 'explorer'; Glyph = 0xE72C; Title = 'Reiniciar o Explorer'; Desc = 'Recarrega a barra de tarefas, o Menu Iniciar e a área de trabalho. Útil quando algo some ou trava, e para aplicar o menu de contexto clássico.'; Time = 'alguns segundos'; Confirm = $false }
@@ -11490,6 +12154,8 @@ function Start-AstraGui {
     Initialize-AstraV12
     Initialize-AstraV15
     Initialize-AstraV16
+    Initialize-AstraFixs
+    Initialize-AstraSearch
 
     # Janela
     $Script:UI['BtnMin'].Add_Click({ $Script:Window.WindowState = 'Minimized' })
@@ -12791,15 +13457,24 @@ function New-AstraTweakAxisPanel {
     param([string]$Id)
     $a = Get-AstraTweakAxes $Id
     $wp = New-Object System.Windows.Controls.WrapPanel
-    $wp.Margin = New-AstraThickness 0 6 0 0
-    $p = switch ($a.Perf) { 3 { @('Desempenho: ganho alto', '#4ADE80') } 2 { @('Desempenho: ganho médio', '#4ADE80') } 1 { @('Desempenho: ganho pequeno', '#A3E635') } default { @('Desempenho: não muda', '#71717A') } }
-    $s = switch ($a.Sec) { -2 { @('Segurança: reduz muito', '#F87171') } -1 { @('Segurança: reduz', '#FB923C') } 1 { @('Segurança: melhora', '#4ADE80') } default { @('Segurança: não muda', '#71717A') } }
-    $e = switch ($a.Stab) { -1 { @('Estabilidade: pode dar problema em alguns PCs', '#FACC15') } 1 { @('Estabilidade: melhora', '#4ADE80') } default { @('Estabilidade: não muda', '#71717A') } }
-    $tips = @('Quanto essa opção costuma deixar o PC mais rápido ou leve.', 'Se a opção deixa o PC mais exposto a vírus e ataques.', 'Se a opção pode causar travamentos, erros ou incompatibilidades.')
-    $i = 0
-    foreach ($x in @($p, $s, $e)) {
+    # Mostra só os selos que mudam algo: menos poluição visual nos cards.
+    $badges = @()
+    if ($a.Perf -ne 0) {
+        $p = switch ($a.Perf) { 3 { @('Desempenho: ganho alto', '#4ADE80') } 2 { @('Desempenho: ganho médio', '#4ADE80') } default { @('Desempenho: ganho pequeno', '#A3E635') } }
+        $badges += , @($p[0], $p[1], 'Quanto essa opção costuma deixar o PC mais rápido ou leve.')
+    }
+    if ($a.Sec -ne 0) {
+        $s = switch ($a.Sec) { -2 { @('Segurança: reduz muito', '#FB923C') } -1 { @('Segurança: reduz', '#FBBF24') } 1 { @('Segurança: melhora', '#4ADE80') } }
+        $badges += , @($s[0], $s[1], 'Se a opção deixa o PC mais exposto a vírus e ataques.')
+    }
+    if ($a.Stab -ne 0) {
+        $e = switch ($a.Stab) { -1 { @('Estabilidade: pode dar problema em alguns PCs', '#FACC15') } 1 { @('Estabilidade: melhora', '#4ADE80') } }
+        $badges += , @($e[0], $e[1], 'Se a opção pode causar travamentos, erros ou incompatibilidades.')
+    }
+    $wp.Margin = if ($badges.Count) { New-AstraThickness 0 6 0 0 } else { New-AstraThickness 0 0 0 0 }
+    foreach ($x in $badges) {
         $b = New-AstraBadge -Text $x[0] -Hex $x[1]
-        $b.ToolTip = $tips[$i]; $i++
+        $b.ToolTip = $x[2]
         [void]$wp.Children.Add($b)
     }
     return $wp
@@ -13831,7 +14506,7 @@ function Group-AstraToolsPanel {
         'Jogos e desempenho' = 'Teste antes|Liberar RAM|latência|dispositivos|Relatório'
         'Internet' = 'internet|DNS|rede'
         'Discos e arquivos' = 'disco|duplicados|drivers antigos|Manutenção'
-        'Consertar o Windows' = 'Reparar|Explorer|restauração'
+        'Consertar o Windows' = 'Reparar|Explorer|restauração|Windows Update'
     }
     $cards = @($panel.Children)
     $panel.Children.Clear()
@@ -13864,6 +14539,572 @@ function Initialize-AstraV16 {
     $Script:UI['BtnStep1'].Add_Click({ Show-AstraPage 'Diag' })
     $Script:UI['BtnStep2'].Add_Click({ Show-AstraPage 'Game' })
     $Script:UI['BtnStep3'].Add_Click({ Show-AstraPage 'Clean' })
+}
+# ===== src\ui\GuiFixs.ps1 =====
+# Astra Cleaner Optimizations - tela FIXS (v1.8): consertos prontos para jogos. Primeiro: Minecraft Bedrock
+
+$Script:JobBedrockCheck = @'
+Get-AstraBedrockState
+'@
+$Script:JobBedrockFix = @'
+param($Ids, $Rp)
+Invoke-AstraBedrockFix -Ids $Ids -RestorePoint:$Rp
+'@
+
+function Start-AstraBedrockCheck {
+    if ($Script:Job) { return }
+    $Script:FixsLoading = $true
+    $p = $Script:UI['FixsPanel']; $p.Children.Clear()
+    Add-AstraPanelNote $p 'Verificando apps da Microsoft, componentes, serviços e bloqueios que o Minecraft Bedrock precisa... (leva uns 10 segundos)'
+    Start-AstraJob -Code $Script:JobBedrockCheck -OnComplete { param($r) $Script:FixsLoading = $false; $Script:FixsData = $r; Show-AstraFixs }
+}
+
+function Start-AstraBedrockFix {
+    param([string[]]$Ids, [string]$Title, [bool]$RestorePoint = $false)
+    if ($Script:Job) { return }
+    $Script:DiagStale = $true
+    $p = $Script:UI['FixsPanel']; $p.Children.Clear()
+    Add-AstraPanelNote $p "$Title... Acompanhe em Atividade (embaixo). Instalar apps da Store pode levar alguns minutos."
+    Start-AstraJob -Code $Script:JobBedrockFix -Arguments @([string[]]$Ids, [bool]$RestorePoint) -OnComplete {
+        param($r)
+        if ($r -and $r['State']) { $Script:FixsData = $r['State'] }
+        Build-AstraHistory
+        Show-AstraFixs
+        if (-not $r) { return }
+        $txt = ''
+        if (@($r['Done']).Count) { $txt += "Feito: $(@($r['Done']) -join ', '). " }
+        if (@($r['Fail']).Count) { $txt += "Não deu certo: $(@($r['Fail']) -join ', ') (detalhes em Atividade). " }
+        if (@($r['Notes']).Count) { $txt += (@($r['Notes']) -join ' ') + ' ' }
+        if (-not $txt) { $txt = 'Nada precisou ser mudado.' }
+        $txt += 'Reinicie o PC antes de abrir o Minecraft.'
+        Show-AstraDialog -Info -Glyph $(if (@($r['Fail']).Count) { 0xE7BA } else { 0xE73E }) -OkText 'Entendi' -Title $(if (@($r['Fail']).Count) { 'Consertei quase tudo' } else { 'Pronto' }) -Text $txt
+    }
+}
+
+function New-AstraFixButton {
+    param([string]$Text, [string[]]$Ids, [string]$Title, [string]$Confirm, [string]$Style = 'Ghost')
+    return (New-AstraDlButton $Text $Style @{ Ids = $Ids; Title = $Title; Confirm = $Confirm } {
+            param($s, $e)
+            $x = $s.Tag
+            Show-AstraDialog -Title "$($x.Title)?" -OkText 'Consertar' -Glyph 0xE90F -Text $x.Confirm -Action @{ Kind = 'custom'; X = $x; Run = { param($a) Start-AstraBedrockFix -Ids $a.X.Ids -Title $a.X.Title } }
+        })
+}
+
+function Show-AstraFixs {
+    $p = $Script:UI['FixsPanel']
+    $p.Children.Clear()
+    $d = $Script:FixsData
+    if (-not $d) { Add-AstraPanelNote $p 'Não consegui verificar. Veja Atividade.'; return }
+    $items = @($d['Items'])
+
+    $intro = New-AstraText -Text 'Consertos prontos para jogos que dependem de peças do Windows. O Astra verifica cada peça, mostra o que está faltando ou desligado e conserta com 1 clique. Nada aqui deixa o PC mais lento ou menos seguro.' -Size 12.5 -Color '#A1A1AA' -Wrap
+    $intro.Margin = New-AstraThickness 2 0 0 14
+    [void]$p.Children.Add($intro)
+
+    # Cartão principal: consertar tudo
+    $fixIds = @($items | Where-Object { $_.Fix -and $_.Level -in 'bad', 'warn' } | ForEach-Object { $_.Id })
+    $nBad = @($items | Where-Object { $_.Level -eq 'bad' }).Count
+    $card = New-Object System.Windows.Controls.Border
+    $card.CornerRadius = New-Object System.Windows.CornerRadius(16)
+    $card.Background = New-AstraBrush $(if ($fixIds.Count) { '#0F1A12' } else { '#101014' })
+    $card.BorderBrush = New-AstraBrush $(if ($fixIds.Count) { '#166534' } else { '#27272A' })
+    $card.BorderThickness = New-AstraThickness 1 1 1 1
+    $card.Padding = New-AstraThickness 20 16 20 16
+    $card.Margin = New-AstraThickness 0 0 0 6
+    $g = New-AstraGrid @('auto', '1', 'auto')
+    $ic = New-AstraIconTile -Glyph 0xE7FC -Color $(if ($nBad) { '#F87171' } elseif ($fixIds.Count) { '#FACC15' } else { '#4ADE80' })
+    $ic.VerticalAlignment = 'Top'
+    [void]$g.Children.Add($ic)
+    $sp = New-Object System.Windows.Controls.StackPanel
+    $sp.Margin = New-AstraThickness 16 0 16 0
+    $sp.VerticalAlignment = 'Center'
+    [System.Windows.Controls.Grid]::SetColumn($sp, 1)
+    [void]$sp.Children.Add((New-AstraText -Text 'Minecraft Bedrock (Minecraft for Windows)' -Size 16 -Bold -Color $(if ($fixIds.Count) { '#BBF7D0' } else { '#E4E4E7' })))
+    $t = if ($fixIds.Count) { "Encontrei $($fixIds.Count) item(ns) para consertar$(if ($nBad) { " ($nBad que impedem o jogo de instalar, abrir ou entrar na conta)" }). O botão conserta tudo de uma vez, com ponto de restauração antes." } else { 'Tudo o que o Minecraft Bedrock precisa está instalado e ligado. Se ainda der erro, use as ferramentas no fim da página.' }
+    $dt = New-AstraText -Text $t -Size 12 -Color '#A1A1AA' -Wrap
+    $dt.Margin = New-AstraThickness 0 4 0 0
+    [void]$sp.Children.Add($dt)
+    [void]$g.Children.Add($sp)
+    $bs = New-Object System.Windows.Controls.StackPanel
+    $bs.VerticalAlignment = 'Center'
+    [System.Windows.Controls.Grid]::SetColumn($bs, 2)
+    if ($fixIds.Count) {
+        $b = New-AstraDlButton 'Consertar tudo' 'Primary' $fixIds {
+            param($s, $e)
+            $ids = @($s.Tag)
+            Show-AstraDialog -Title 'Consertar o Minecraft Bedrock?' -OkText 'Consertar tudo' -Glyph 0xE7FC -Text "Vou criar um ponto de restauração e consertar $($ids.Count) item(ns): ligar os serviços necessários, tirar bloqueios (com backup), instalar o que estiver faltando e registrar de novo os apps danificados. Apps da Store são instalados pelo winget; se algum não der, a página dele abre na Store. Leva de 2 a 10 minutos." -Action @{ Kind = 'custom'; Ids = $ids; Run = { param($a) Start-AstraBedrockFix -Ids $a.Ids -Title 'Consertando o Minecraft Bedrock' -RestorePoint $true } }
+        }
+        $b.Margin = New-AstraThickness 0 3 0 3
+        [void]$bs.Children.Add($b)
+    }
+    $bA = New-AstraDlButton 'Abrir o Minecraft' $(if ($fixIds.Count) { 'Ghost' } else { 'Primary' }) $null { try { Start-Process 'minecraft:' } catch { Show-AstraDialog -Info -Glyph 0xE7BA -OkText 'OK' -Title 'Não abriu' -Text 'O Minecraft não está instalado ou não está registrado. Instale pela Microsoft Store.' } }
+    $bA.Margin = New-AstraThickness 0 3 0 3
+    [void]$bs.Children.Add($bA)
+    [void]$g.Children.Add($bs)
+    $card.Child = $g
+    [void]$p.Children.Add($card)
+
+    # Itens por grupo
+    foreach ($grp in 'Jogo', 'Apps da Microsoft', 'Componentes', 'Serviços do Windows', 'Bloqueios') {
+        $list = @($items | Where-Object { $_.Group -eq $grp })
+        if (-not $list.Count) { continue }
+        Add-AstraPanelHeader $p $grp
+        foreach ($it in ($list | Sort-Object @{ Expression = { switch ($_.Level) { 'bad' { 0 } 'warn' { 1 } 'info' { 2 } default { 3 } } } })) {
+            $btns = @()
+            if ($it.Fix -and $it.Level -ne 'ok') { $btns += New-AstraFixButton -Text 'Consertar' -Ids @($it.Id) -Title "Consertar: $($it.Title)" -Confirm "$($it.Detail)" -Style $(if ($it.Level -eq 'bad') { 'Primary' } else { 'Ghost' }) }
+            if ($it.Store) { $btns += New-AstraDlButton 'Abrir na Store' 'Ghost' $it.Store { param($s, $e) Start-Process "ms-windows-store://pdp/?productid=$($s.Tag)" } }
+            [void]$p.Children.Add((New-AstraCheckRow -Level $it.Level -Title $it.Title -Detail $it.Detail -Buttons $btns))
+        }
+    }
+
+    # Ferramentas
+    Add-AstraPanelHeader $p 'Se ainda não funcionar'
+    $tools = @(
+        @{ T = 'Fazer backup dos mundos'; S = 'Copia mundos, packs e configurações (versão nova e a antiga UWP) para Documentos\Astra - Backup Minecraft. Faça antes de reinstalar o jogo.'; G = 0xE8C8; Id = 'tool:backup'; C = 'Copia as pastas do Minecraft Bedrock para Documentos\Astra - Backup Minecraft. Nada é apagado.' }
+        @{ T = 'Limpar o cache da Microsoft Store'; S = 'O wsreset da Microsoft. Resolve download parado, "Tente novamente" e erros 0x80... na Store.'; G = 0xE719; Id = 'tool:wsreset'; C = 'Roda o wsreset (limpa o cache da Store). A Store pode abrir sozinha no final; é normal.' }
+        @{ T = 'Registrar de novo os apps da Xbox e da Store'; S = 'Conserta Store, Xbox Identity Provider e Launcher que abrem e fecham ou não aceitam login.'; G = 0xE72C; Id = 'tool:reregister'; C = 'Registra de novo os apps da Store e da Xbox instalados. Não apaga dados nem desinstala nada.' }
+        @{ T = 'Reparar o Gaming Services (ferramenta oficial)'; S = 'Baixa e roda a Gaming Services Repair Tool da Xbox (aka.ms/GamingRepairTool), sem precisar da Microsoft Store. Resolve "falta um componente necessário", "Instalando dependências" travado e erro 0x80073CFC.'; G = 0xE7FC; Id = 'tool:gamingservices'; C = 'Baixa a Gaming Services Repair Tool oficial da Microsoft, confere a assinatura digital e abre ela. Ela roda numa janela preta e no final pergunta Y/N (é só a sua opinião sobre a ferramenta). Seus jogos e saves não são apagados. Reinicie o PC no final.' }
+    )
+    foreach ($x in $tools) {
+        $b = New-AstraFixButton -Text 'Executar' -Ids @($x.Id) -Title $x.T -Confirm $x.C
+        $c = New-AstraToolCard -Title $x.T -Sub $x.S -Glyph $x.G -Buttons @($b)
+        [void]$p.Children.Add($c.Card)
+    }
+
+    $foot = New-AstraText -Text 'Desde a versão 1.21.120 o Minecraft Bedrock no PC usa o formato GDK (pasta C:\XboxGames) e depende do Gaming Services, da conta Xbox e da Microsoft Store (o app Xbox não é necessário). Mundos novos ficam em %AppData%\Minecraft Bedrock. Fontes: suporte da Microsoft (Gaming Services, wsreset) e documentação do GDK.' -Size 11 -Color '#55555C' -Wrap
+    $foot.Margin = New-AstraThickness 2 10 0 0
+    [void]$p.Children.Add($foot)
+    $bR = New-AstraDlButton 'Verificar de novo' 'Ghost' $null { Start-AstraBedrockCheck }
+    $bR.HorizontalAlignment = 'Left'; $bR.Margin = New-AstraThickness 0 12 0 0
+    [void]$p.Children.Add($bR)
+    Start-AstraStagger $p -Max 12 -StepMs 30 -StartMs 0
+}
+
+function Initialize-AstraFixs {
+    $Script:UI['NavFixs'].Add_Checked({ Show-AstraPage 'Fixs' })
+}
+# ===== src\ui\GuiSearch.ps1 =====
+# ---------------- Busca: acha qualquer página, ajuste, ferramenta, conserto ou download ----------------
+# Abre com o botão "Buscar" no topo, Ctrl+K ou Ctrl+F. Setas escolhem, Enter abre, Esc fecha.
+
+# Tira acentos e deixa minúsculo: "Otimização" e "otimizacao" viram a mesma coisa
+function ConvertTo-AstraSearchKey {
+    param([string]$Text)
+    if (-not $Text) { return '' }
+    $d = $Text.ToLowerInvariant().Normalize([Text.NormalizationForm]::FormD)
+    $sb = New-Object System.Text.StringBuilder
+    foreach ($ch in $d.ToCharArray()) {
+        if ([Globalization.CharUnicodeInfo]::GetUnicodeCategory($ch) -ne [Globalization.UnicodeCategory]::NonSpacingMark) { [void]$sb.Append($ch) }
+    }
+    return $sb.ToString()
+}
+
+# Páginas do menu, com palavras que as pessoas costumam procurar
+function Get-AstraSearchPages {
+    return @(
+        @{ Page = 'Dashboard'; Title = 'Início'; Sub = 'Nota do PC e por onde começar'; Glyph = 0xE80F; Words = 'inicio painel nota pontuacao resumo home' }
+        @{ Page = 'Diag'; Title = 'Verificar problemas'; Sub = 'Diagnóstico completo do PC'; Glyph = 0xE9D9; Words = 'diagnostico problemas erros saude corrigir desligamento tela azul queda travando lento' }
+        @{ Page = 'Game'; Title = 'Jogos: FPS e lag'; Sub = 'O que muda o FPS e o input lag'; Glyph = 0xE7FC; Words = 'fps lag jogos jogo input latencia nvidia msi xmp expo hz monitor ping' }
+        @{ Page = 'Tweaks'; Title = 'Ajustes do Windows'; Sub = 'Todos os ajustes com interruptor'; Glyph = 0xE945; Words = 'otimizacoes otimizar ajustes tweaks windows registro privacidade telemetria' }
+        @{ Page = 'Clean'; Title = 'Limpar espaço'; Sub = 'Temporários, caches e lixeira'; Glyph = 0xE74D; Words = 'limpeza limpar lixo temporarios temp espaco cache disco cheio' }
+        @{ Page = 'Startup'; Title = 'Programas ao ligar'; Sub = 'O que abre junto com o Windows'; Glyph = 0xE7E8; Words = 'inicializacao boot ligar iniciar startup demora para ligar' }
+        @{ Page = 'Programs'; Title = 'Meus programas'; Sub = 'Atualizar, instalar e desinstalar'; Glyph = 0xE71D; Words = 'programas apps desinstalar remover atualizar instalar winget bloatware' }
+        @{ Page = 'Downloads'; Title = 'Baixar programas'; Sub = 'Drivers, componentes, jogos e programas'; Glyph = 0xE896; Words = 'baixar download drivers componentes visual c++ directx java' }
+        @{ Page = 'Monitor'; Title = 'O que está pesando'; Sub = 'Uso de CPU, RAM e disco ao vivo'; Glyph = 0xE9D2; Words = 'processos cpu ram memoria uso pesando gerenciador de tarefas lento' }
+        @{ Page = 'Tools'; Title = 'Ferramentas'; Sub = 'Consertos de 1 clique e testes'; Glyph = 0xE90F; Words = 'ferramentas consertar reparar dns internet sfc dism backup relatorio' }
+        @{ Page = 'Fixs'; Title = 'FIXS'; Sub = 'Consertos prontos para jogos'; Glyph = 0xE90F; Words = 'fixs fix minecraft bedrock gaming services xbox store consertar jogo nao abre' }
+        @{ Page = 'History'; Title = 'Desfazer mudanças'; Sub = 'Tudo o que o Astra mudou'; Glyph = 0xE7A7; Words = 'desfazer historico voltar reverter restaurar' }
+        @{ Page = 'Compat'; Title = 'Compatibilidade'; Sub = 'Anti-cheat, TPM, Secure Boot e Windows 11'; Glyph = 0xE72E; Words = 'anti cheat anticheat vanguard valorant lol faceit tpm secure boot windows 11 virtualizacao' }
+        @{ Page = 'Risk'; Title = 'Avançado (cuidado)'; Sub = 'Opções que reduzem a segurança'; Glyph = 0xE7BA; Words = 'avancado cuidado defender antivirus firewall remover edge microsoft edge webview extremo modo gamer uac spectre' }
+    )
+}
+
+# Junta o texto de um cartão (título + descrição) para a busca
+function Get-AstraElementText {
+    param($El, [int]$Max = 600)
+    $sb = New-Object System.Text.StringBuilder
+    $stack = New-Object System.Collections.Stack
+    $stack.Push($El)
+    while ($stack.Count -gt 0 -and $sb.Length -lt $Max) {
+        $e = $stack.Pop()
+        if ($e -is [System.Windows.Controls.TextBlock]) { if ($e.Text) { [void]$sb.Append(' ').Append($e.Text) }; continue }
+        if ($e -is [System.Windows.Controls.Decorator]) { if ($e.Child) { $stack.Push($e.Child) }; continue }
+        if ($e -is [System.Windows.Controls.Panel]) { for ($i = $e.Children.Count - 1; $i -ge 0; $i--) { $stack.Push($e.Children[$i]) }; continue }
+        if ($e -is [System.Windows.Controls.ContentControl] -and $e.Content -is [System.Windows.DependencyObject]) { $stack.Push($e.Content) }
+    }
+    return $sb.ToString()
+}
+
+# Cartões que já foram montados nas páginas (Ferramentas, Jogos, FIXS, Verificar, Compatibilidade, Avançado)
+function Get-AstraSearchCards {
+    $out = New-Object System.Collections.Generic.List[object]
+    $panels = [ordered]@{ ToolsPanel = 'Tools'; GamePanel = 'Game'; FixsPanel = 'Fixs'; DiagPanel = 'Diag'; CompatPanel = 'Compat'; RiskPanel = 'Risk' }
+    $pageNames = @{}
+    foreach ($p in (Get-AstraSearchPages)) { $pageNames[$p.Page] = $p.Title }
+    foreach ($name in $panels.Keys) {
+        $panel = $Script:UI[$name]
+        if (-not $panel -or -not ($panel -is [System.Windows.Controls.Panel])) { continue }
+        $page = $panels[$name]
+        $queue = New-Object System.Collections.Queue
+        foreach ($c in @($panel.Children)) { $queue.Enqueue(@($c, 0)) }
+        while ($queue.Count -gt 0) {
+            $item = $queue.Dequeue(); $el = $item[0]; $depth = $item[1]
+            if (-not $el -or $el.Visibility -ne 'Visible') { continue }
+            # Grupos (StackPanel/WrapPanel com vários cartões) são abertos; o resto vira um resultado
+            if ($el -is [System.Windows.Controls.Panel] -and $el.Children.Count -gt 1 -and $depth -lt 3 -and -not ($el -is [System.Windows.Controls.Grid])) {
+                foreach ($c in @($el.Children)) { $queue.Enqueue(@($c, ($depth + 1))) }
+                continue
+            }
+            if ($el -is [System.Windows.Controls.TextBlock]) { continue }
+            $title = Find-AstraCardTitle $el
+            if (-not $title) { continue }
+            $text = Get-AstraElementText $el
+            $sub = ($text.Replace($title, '').Trim() -replace '\s+', ' ')
+            if ($sub.Length -gt 110) { $sub = $sub.Substring(0, 107).TrimEnd() + '...' }
+            $out.Add(@{ Kind = 'card'; Page = $page; El = $el; Title = $title; Sub = $sub; Where = $pageNames[$page]; Glyph = 0xE8A7; Words = $text })
+        }
+    }
+    return $out
+}
+
+# Monta a lista completa do que pode ser encontrado
+function Get-AstraSearchIndex {
+    $idx = New-Object System.Collections.Generic.List[object]
+    foreach ($p in (Get-AstraSearchPages)) {
+        if (-not $Script:UI["Page$($p.Page)"]) { continue }
+        $idx.Add(@{ Kind = 'page'; Page = $p.Page; Title = $p.Title; Sub = $p.Sub; Where = 'Página'; Glyph = $p.Glyph; Words = $p.Words })
+    }
+    foreach ($t in @(Get-AstraProgTabDefs)) {
+        $idx.Add(@{ Kind = 'progtab'; Page = 'Programs'; Tab = $t.Key; Title = "$($t.Label) programas"; Sub = 'Aba de Meus programas'; Where = 'Meus programas'; Glyph = 0xE71D; Words = $t.Label })
+    }
+    foreach ($t in @($Script:AllTweaks)) {
+        if (-not $t -or -not $t.name) { continue }
+        if ($t.fix) { $page = 'Diag'; $where = 'Verificar problemas' }
+        elseif ($t.category -in 'Cuidado', 'Extremo') { $page = 'Risk'; $where = 'Avançado (cuidado)' }
+        else { $page = 'Tweaks'; $where = "Ajustes do Windows · $($t.category)" }
+        $idx.Add(@{ Kind = 'tweak'; Page = $page; Title = [string]$t.name; Sub = [string]$t.description; Where = $where; Glyph = 0xE945; Words = "$($t.id) $($t.category)" })
+    }
+    $dl = @()
+    if ($Script:Sync -and $Script:Sync.DlItems) { $dl = @($Script:Sync.DlItems) }
+    foreach ($d in $dl) {
+        if (-not $d -or -not $d.Name) { continue }
+        $idx.Add(@{ Kind = 'download'; Page = 'Downloads'; Title = [string]$d.Name; Sub = [string]$d.Desc; Where = "Baixar programas · $($d.Cat)"; Glyph = 0xE896; Words = "$($d.Group) $($d.Winget)" })
+    }
+    foreach ($c in (Get-AstraSearchCards)) { $idx.Add($c) }
+    foreach ($i in $idx) {
+        $i.KeyTitle = ConvertTo-AstraSearchKey $i.Title
+        $i.KeyAll = ConvertTo-AstraSearchKey ("$($i.Title) $($i.Sub) $($i.Where) $($i.Words)")
+    }
+    return $idx
+}
+
+# Todas as palavras precisam aparecer. Título na frente vale mais.
+function Find-AstraSearch {
+    param([string]$Query, [int]$Max = 40)
+    $q = ConvertTo-AstraSearchKey $Query
+    $words = @($q -split '\s+' | Where-Object { $_ })
+    if (-not $words.Count) { return @() }
+    $hits = New-Object System.Collections.Generic.List[object]
+    foreach ($i in $Script:SearchIndex) {
+        $ok = $true
+        foreach ($w in $words) {
+            if ($i.KeyAll.IndexOf($w) -ge 0) { continue }
+            # Aceita variações simples: otimizacao ~ otimizacoes, limpeza ~ limpezas
+            if ($w.Length -ge 6 -and $i.KeyAll.IndexOf($w.Substring(0, $w.Length - 2)) -ge 0) { continue }
+            $ok = $false; break
+        }
+        if (-not $ok) { continue }
+        $score = 0
+        if ($i.KeyTitle.StartsWith($q)) { $score += 100 }
+        elseif ($i.KeyTitle.Contains($q)) { $score += 60 }
+        foreach ($w in $words) { if ($i.KeyTitle.Contains($w)) { $score += 15 } }
+        if ($i.Kind -eq 'page') { $score += 10 }
+        $hits.Add([pscustomobject]@{ Item = $i; Score = $score })
+    }
+    return @($hits | Sort-Object -Property @{ Expression = 'Score'; Descending = $true }, @{ Expression = { $_.Item.Title } } | Select-Object -First $Max | ForEach-Object { $_.Item })
+}
+
+function New-AstraSearchRow {
+    param($Item, [bool]$Selected)
+    $b = New-Object System.Windows.Controls.Border
+    $b.CornerRadius = New-Object System.Windows.CornerRadius(10)
+    $b.Padding = New-AstraThickness 12 9 12 9
+    $b.Margin = New-AstraThickness 0 0 0 2
+    $b.Background = New-AstraBrush $(if ($Selected) { '#1F1F23' } else { '#00000000' })
+    $b.Cursor = 'Hand'
+    $b.Tag = $Item
+    $g = New-AstraGrid @('auto', '1', 'auto')
+    $ic = New-AstraText -Text ([string][char][int]$Item.Glyph) -Size 15 -Color '#A1A1AA'
+    $ic.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe MDL2 Assets')
+    $ic.VerticalAlignment = 'Center'
+    $ic.Margin = New-AstraThickness 2 0 14 0
+    [void]$g.Children.Add($ic)
+    $sp = New-Object System.Windows.Controls.StackPanel
+    $t = New-AstraText -Text $Item.Title -Size 13.5 -Bold -Color '#F4F4F5'
+    $t.TextTrimming = 'CharacterEllipsis'
+    [void]$sp.Children.Add($t)
+    if ($Item.Sub) {
+        $s = New-AstraText -Text $Item.Sub -Size 11.5 -Color '#8B8B94'
+        $s.TextTrimming = 'CharacterEllipsis'
+        $s.Margin = New-AstraThickness 0 2 0 0
+        [void]$sp.Children.Add($s)
+    }
+    [System.Windows.Controls.Grid]::SetColumn($sp, 1)
+    [void]$g.Children.Add($sp)
+    $w = New-AstraText -Text $Item.Where -Size 11 -Color '#71717A'
+    $w.VerticalAlignment = 'Center'
+    $w.Margin = New-AstraThickness 14 0 0 0
+    [System.Windows.Controls.Grid]::SetColumn($w, 2)
+    [void]$g.Children.Add($w)
+    $b.Child = $g
+    $b.Add_MouseEnter({ param($s, $e) if ($s.Tag -ne $Script:SearchSel) { $s.Background = New-AstraBrush '#18181B' } })
+    $b.Add_MouseLeave({ param($s, $e) if ($s.Tag -ne $Script:SearchSel) { $s.Background = New-AstraBrush '#00000000' } })
+    $b.Add_MouseLeftButtonUp({ param($s, $e) Open-AstraSearchItem $s.Tag })
+    return $b
+}
+
+function Update-AstraSearchResults {
+    $list = $Script:Search.List
+    $list.Children.Clear()
+    $q = $Script:Search.Box.Text
+    $Script:Search.Hint.Visibility = if ($q) { 'Collapsed' } else { 'Visible' }
+    if (-not $q -or -not $q.Trim()) {
+        $Script:SearchHits = @(Get-AstraSearchPages | ForEach-Object { $p = $_; $Script:SearchIndex | Where-Object { $_.Kind -eq 'page' -and $_.Page -eq $p.Page } | Select-Object -First 1 })
+        $head = New-AstraText -Text 'PÁGINAS' -Size 10.5 -Bold -Color '#71717A'
+        $head.Margin = New-AstraThickness 12 4 0 8
+        [void]$list.Children.Add($head)
+    } else {
+        $Script:SearchHits = @(Find-AstraSearch $q)
+    }
+    if (-not $Script:SearchHits.Count) {
+        $none = New-AstraText -Text "Nada encontrado para ""$q"". Tente outra palavra, como fps, limpar, minecraft ou desinstalar." -Size 12.5 -Color '#8B8B94' -Wrap
+        $none.Margin = New-AstraThickness 12 14 12 14
+        [void]$list.Children.Add($none)
+        $Script:SearchSel = $null
+        return
+    }
+    if ($Script:SearchHits -notcontains $Script:SearchSel) { $Script:SearchSel = $Script:SearchHits[0] }
+    foreach ($h in $Script:SearchHits) { [void]$list.Children.Add((New-AstraSearchRow -Item $h -Selected ($h -eq $Script:SearchSel))) }
+    $Script:Search.CountText.Text = if ($q) { "$($Script:SearchHits.Count) resultado(s)" } else { '' }
+}
+
+function Move-AstraSearchSel {
+    param([int]$Delta)
+    $hits = @($Script:SearchHits)
+    if (-not $hits.Count) { return }
+    $i = [array]::IndexOf($hits, $Script:SearchSel)
+    $i = [math]::Max(0, [math]::Min($hits.Count - 1, $i + $Delta))
+    $Script:SearchSel = $hits[$i]
+    foreach ($row in @($Script:Search.List.Children)) {
+        if ($row -is [System.Windows.Controls.Border] -and $row.Tag) {
+            $on = ($row.Tag -eq $Script:SearchSel)
+            $row.Background = New-AstraBrush $(if ($on) { '#1F1F23' } else { '#00000000' })
+            if ($on) { $row.BringIntoView() }
+        }
+    }
+}
+
+function Show-AstraSearch {
+    $Script:SearchIndex = Get-AstraSearchIndex
+    $Script:SearchSel = $null
+    $Script:Search.Overlay.Visibility = 'Visible'
+    $Script:Search.Box.Text = ''
+    Update-AstraSearchResults
+    Start-AstraFadeIn -El $Script:Search.Card -Ms 180 -Dy -8
+    [void]$Script:Search.Box.Focus()
+    [void][System.Windows.Input.Keyboard]::Focus($Script:Search.Box)
+}
+
+function Hide-AstraSearch { $Script:Search.Overlay.Visibility = 'Collapsed' }
+
+function Open-AstraSearchItem {
+    param($Item)
+    if (-not $Item) { return }
+    Hide-AstraSearch
+    Show-AstraPage $Item.Page
+    switch ($Item.Kind) {
+        'tweak' {
+            if ($Item.Page -eq 'Tweaks' -and $Script:UI['SearchBox']) { $Script:UI['SearchBox'].Text = $Item.Title }
+        }
+        'download' {
+            if ($Script:UI['DlSearch']) { $Script:UI['DlSearch'].Text = $Item.Title }
+        }
+        'progtab' { Set-AstraProgTab $Item.Tab }
+        'card' {
+            $el = $Item.El
+            # Espera a página aparecer e rola até o cartão, com um brilho rápido para achar fácil
+            $act = {
+                try {
+                    $el.BringIntoView()
+                    $op = New-Object System.Windows.Media.Animation.DoubleAnimation(0.35, 1.0, [TimeSpan]::FromMilliseconds(900))
+                    $el.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $op)
+                } catch { }
+            }.GetNewClosure()
+            [void]$Script:Window.Dispatcher.BeginInvoke([Action]$act, [System.Windows.Threading.DispatcherPriority]::Loaded)
+        }
+    }
+}
+
+function Initialize-AstraSearch {
+    $Script:Search = @{}
+    $Script:SearchIndex = @()
+    $Script:SearchHits = @()
+
+    # ---- Botão no topo, ao lado do "AO VIVO" ----
+    $pill = $Script:UI['LivePill']
+    $bar = $pill.Parent
+    $btn = New-Object System.Windows.Controls.Border
+    $btn.CornerRadius = New-Object System.Windows.CornerRadius(14)
+    $btn.Background = New-AstraBrush '#141416'
+    $btn.BorderBrush = New-AstraBrush '#232326'
+    $btn.BorderThickness = New-AstraThickness 1 1 1 1
+    $btn.Padding = New-AstraThickness 12 6 10 6
+    $btn.Margin = New-AstraThickness 0 0 10 0
+    $btn.VerticalAlignment = 'Center'
+    $btn.Cursor = 'Hand'
+    $btn.ToolTip = 'Procurar qualquer função do Astra (Ctrl+K)'
+    [System.Windows.Shell.WindowChrome]::SetIsHitTestVisibleInChrome($btn, $true)
+    $bs = New-Object System.Windows.Controls.StackPanel
+    $bs.Orientation = 'Horizontal'
+    $gi = New-AstraText -Text ([string][char]0xE721) -Size 12 -Color '#A1A1AA'
+    $gi.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe MDL2 Assets')
+    $gi.VerticalAlignment = 'Center'
+    [void]$bs.Children.Add($gi)
+    $bt = New-AstraText -Text 'Buscar' -Size 11.5 -Bold -Color '#E4E4E7'
+    $bt.Margin = New-AstraThickness 8 0 10 0
+    $bt.VerticalAlignment = 'Center'
+    [void]$bs.Children.Add($bt)
+    $kb = New-Object System.Windows.Controls.Border
+    $kb.CornerRadius = New-Object System.Windows.CornerRadius(6)
+    $kb.Background = New-AstraBrush '#1F1F23'
+    $kb.Padding = New-AstraThickness 6 1 6 1
+    $kb.Child = (New-AstraText -Text 'Ctrl K' -Size 10 -Color '#8B8B94')
+    [void]$bs.Children.Add($kb)
+    $btn.Child = $bs
+    $btn.Add_MouseEnter({ param($s, $e) $s.BorderBrush = New-AstraBrush '#3F3F46' })
+    $btn.Add_MouseLeave({ param($s, $e) $s.BorderBrush = New-AstraBrush '#232326' })
+    $btn.Add_MouseLeftButtonUp({ Show-AstraSearch })
+    $bar.Children.Insert($bar.Children.IndexOf($pill), $btn)
+
+    # ---- Janela de busca por cima de tudo ----
+    $root = $Script:UI['DialogOverlay'].Parent
+    $ov = New-Object System.Windows.Controls.Grid
+    $ov.Background = New-AstraBrush '#B3050506'
+    $ov.Visibility = 'Collapsed'
+    [System.Windows.Controls.Grid]::SetColumnSpan($ov, 2)
+    [System.Windows.Controls.Panel]::SetZIndex($ov, 50)
+    $ov.Add_MouseLeftButtonDown({ param($s, $e) if ($e.OriginalSource -eq $s) { Hide-AstraSearch } })
+
+    $card = New-Object System.Windows.Controls.Border
+    $card.Width = 680
+    $card.MaxHeight = 560
+    $card.VerticalAlignment = 'Top'
+    $card.HorizontalAlignment = 'Center'
+    $card.Margin = New-AstraThickness 0 90 0 40
+    $card.CornerRadius = New-Object System.Windows.CornerRadius(18)
+    $card.Background = New-AstraBrush '#111113'
+    $card.BorderBrush = New-AstraBrush '#2A2A2E'
+    $card.BorderThickness = New-AstraThickness 1 1 1 1
+    $card.Padding = New-AstraThickness 10 10 10 10
+    $sh = New-Object System.Windows.Media.Effects.DropShadowEffect
+    $sh.BlurRadius = 40; $sh.ShadowDepth = 8; $sh.Opacity = 0.55; $sh.Color = [System.Windows.Media.Colors]::Black
+    $card.Effect = $sh
+
+    $cg = New-Object System.Windows.Controls.Grid
+    foreach ($h in 'Auto', '*', 'Auto') {
+        $rd = New-Object System.Windows.Controls.RowDefinition
+        $rd.Height = if ($h -eq '*') { New-Object System.Windows.GridLength(1, 'Star') } else { [System.Windows.GridLength]::Auto }
+        [void]$cg.RowDefinitions.Add($rd)
+    }
+
+    # Campo de texto
+    $boxWrap = New-Object System.Windows.Controls.Grid
+    $boxWrap.Margin = New-AstraThickness 4 2 4 8
+    $mg = New-AstraText -Text ([string][char]0xE721) -Size 16 -Color '#8B8B94'
+    $mg.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe MDL2 Assets')
+    $mg.VerticalAlignment = 'Center'
+    $mg.Margin = New-AstraThickness 10 0 0 0
+    $mg.IsHitTestVisible = $false
+    $box = New-Object System.Windows.Controls.TextBox
+    $box.FontSize = 17
+    $box.Foreground = New-AstraBrush '#F4F4F5'
+    $box.CaretBrush = New-AstraBrush '#E4E4E7'
+    $box.Background = New-AstraBrush '#00000000'
+    $box.BorderThickness = New-AstraThickness 0 0 0 0
+    $box.Padding = New-AstraThickness 38 10 80 10
+    $box.VerticalContentAlignment = 'Center'
+    $hint = New-AstraText -Text 'O que você quer fazer? Ex.: fps, limpar, minecraft, desinstalar' -Size 15 -Color '#5A5A63'
+    $hint.VerticalAlignment = 'Center'
+    $hint.Margin = New-AstraThickness 42 0 0 0
+    $hint.IsHitTestVisible = $false
+    $esc = New-Object System.Windows.Controls.Border
+    $esc.CornerRadius = New-Object System.Windows.CornerRadius(6)
+    $esc.Background = New-AstraBrush '#1F1F23'
+    $esc.Padding = New-AstraThickness 7 2 7 2
+    $esc.HorizontalAlignment = 'Right'
+    $esc.VerticalAlignment = 'Center'
+    $esc.Margin = New-AstraThickness 0 0 10 0
+    $esc.Child = (New-AstraText -Text 'Esc' -Size 10.5 -Color '#8B8B94')
+    $esc.Cursor = 'Hand'
+    $esc.Add_MouseLeftButtonUp({ Hide-AstraSearch })
+    foreach ($x in $box, $mg, $hint, $esc) { [void]$boxWrap.Children.Add($x) }
+    [void]$cg.Children.Add($boxWrap)
+
+    $line = New-Object System.Windows.Controls.Border
+    $line.Height = 1
+    $line.Background = New-AstraBrush '#232326'
+    $line.VerticalAlignment = 'Bottom'
+    $line.Margin = New-AstraThickness -10 0 -10 0
+    [void]$boxWrap.Children.Add($line)
+
+    # Resultados
+    $sv = New-Object System.Windows.Controls.ScrollViewer
+    $sv.VerticalScrollBarVisibility = 'Auto'
+    $sv.Margin = New-AstraThickness 0 6 0 0
+    [System.Windows.Controls.Grid]::SetRow($sv, 1)
+    $list = New-Object System.Windows.Controls.StackPanel
+    $sv.Content = $list
+    [void]$cg.Children.Add($sv)
+
+    # Rodapé com os atalhos
+    $foot = New-Object System.Windows.Controls.DockPanel
+    $foot.Margin = New-AstraThickness 12 8 12 2
+    [System.Windows.Controls.Grid]::SetRow($foot, 2)
+    $keys = New-AstraText -Text '↑ ↓ escolher    Enter abrir    Esc fechar' -Size 11 -Color '#5A5A63'
+    [void]$foot.Children.Add($keys)
+    $count = New-AstraText -Text '' -Size 11 -Color '#5A5A63'
+    $count.HorizontalAlignment = 'Right'
+    [void]$foot.Children.Add($count)
+    [void]$cg.Children.Add($foot)
+
+    $card.Child = $cg
+    [void]$ov.Children.Add($card)
+    [void]$root.Children.Add($ov)
+
+    $Script:Search = @{ Overlay = $ov; Card = $card; Box = $box; Hint = $hint; List = $list; CountText = $count; Scroll = $sv }
+
+    $box.Add_TextChanged({ Update-AstraSearchResults })
+    $box.Add_PreviewKeyDown({
+            param($s, $e)
+            switch ($e.Key) {
+                'Down' { Move-AstraSearchSel 1; $e.Handled = $true }
+                'Up' { Move-AstraSearchSel -1; $e.Handled = $true }
+                'Return' { Open-AstraSearchItem $Script:SearchSel; $e.Handled = $true }
+                'Escape' { Hide-AstraSearch; $e.Handled = $true }
+            }
+        })
+
+    # Atalhos globais: Ctrl+K ou Ctrl+F abrem a busca
+    $Script:Window.Add_PreviewKeyDown({
+            param($s, $e)
+            $ctrl = ([System.Windows.Input.Keyboard]::Modifiers -band [System.Windows.Input.ModifierKeys]::Control) -ne 0
+            if ($ctrl -and ($e.Key -eq 'K' -or $e.Key -eq 'F')) {
+                if ($Script:Search.Overlay.Visibility -eq 'Visible') { Hide-AstraSearch } else { Show-AstraSearch }
+                $e.Handled = $true
+            } elseif ($e.Key -eq 'Escape' -and $Script:Search.Overlay.Visibility -eq 'Visible') {
+                Hide-AstraSearch; $e.Handled = $true
+            }
+        })
 }
 # ===== src\Main.ps1 =====
 # ---------------- Início ----------------

@@ -268,19 +268,20 @@ function Set-AstraPulse {
 function Show-AstraPage {
     param([string]$Page)
     $map = [ordered]@{
-        Dashboard = @('PageDashboard', 'Início', 'Como está o seu PC agora e por onde começar', '')
-        Diag      = @('PageDiag', 'Verificar problemas', 'O Astra olha o PC inteiro e lista o que está errado ou atrasando, do mais importante para o menos', 'DiagPanel')
-        Tweaks    = @('PageTweaks', 'Ajustes do Windows', 'Ligue o que quiser e clique em Aplicar. Cada ajuste explica o que faz, e tudo pode ser desfeito.', 'TweaksPanel')
-        Clean     = @('PageClean', 'Limpar espaço', 'Apaga arquivos temporários e caches que só ocupam lugar. Seus arquivos pessoais não são tocados.', 'CleanGrid')
-        Programs  = @('PagePrograms', 'Meus programas', 'Atualize, instale ou remova programas, e tire os apps que vêm de fábrica com o Windows', 'ProgPanel')
-        Downloads = @('PageDownloads', 'Baixar programas', 'Drivers, componentes, jogos e programas baixados direto do site oficial, com verificação de assinatura', 'DlPanel')
-        Game      = @('PageGame', 'Jogos: FPS e lag', 'O que realmente muda o FPS e o input lag no seu PC. Comece pelo botão verde lá em cima.', 'GamePanel')
-        Monitor   = @('PageMonitor', 'O que está pesando', 'Veja ao vivo o que está usando processador, memória e disco, e feche o que estiver atrapalhando', 'ProcPanel')
-        Startup   = @('PageStartup', 'Programas ao ligar', 'Escolha o que abre sozinho quando o Windows liga. Menos coisas = PC pronto mais rápido.', 'StartupPanel')
-        Tools     = @('PageTools', 'Ferramentas', 'Consertos de 1 clique e testes, separados por assunto', 'ToolsPanel')
-        Compat    = @('PageCompat', 'Compatibilidade', 'O que o anti-cheat do Valorant, LoL e FACEIT pode exigir, item por item, e como deixar cada um certo', 'CompatPanel')
-        History   = @('PageHistory', 'Desfazer mudanças', 'Tudo o que o Astra mudou no seu PC. Clique em Desfazer e volta exatamente como era antes.', 'HistoryPanel')
-        Risk      = @('PageRisk', 'Avançado (cuidado)', 'Opções que trocam segurança ou recursos do Windows por desempenho. Leia o aviso de cada uma antes.', 'RiskPanel')
+        Dashboard = @('PageDashboard', 'Início', 'Resumo do PC e por onde começar', '')
+        Diag      = @('PageDiag', 'Verificar problemas', 'O que está errado ou atrasando, por ordem de importância', 'DiagPanel')
+        Tweaks    = @('PageTweaks', 'Ajustes do Windows', 'Ligue o que quiser e clique em Aplicar. Tudo tem desfazer.', 'TweaksPanel')
+        Clean     = @('PageClean', 'Limpar espaço', 'Apaga temporários e caches. Nada pessoal é tocado.', 'CleanGrid')
+        Programs  = @('PagePrograms', 'Meus programas', 'Atualizar, instalar, desinstalar e tirar apps de fábrica', 'ProgPanel')
+        Downloads = @('PageDownloads', 'Baixar programas', 'Direto da fonte oficial, com a assinatura conferida', 'DlPanel')
+        Game      = @('PageGame', 'Jogos: FPS e lag', 'Mais FPS e menos lag. Comece pelo botão verde.', 'GamePanel')
+        Monitor   = @('PageMonitor', 'O que está pesando', 'O que usa processador, memória e disco agora', 'ProcPanel')
+        Startup   = @('PageStartup', 'Programas ao ligar', 'O que abre junto com o Windows. Menos = liga mais rápido.', 'StartupPanel')
+        Tools     = @('PageTools', 'Ferramentas', 'Consertos de 1 clique e testes, por assunto', 'ToolsPanel')
+        Fixs      = @('PageFixs', 'FIXS', 'Conserta jogos que não abrem. A começar pelo Minecraft Bedrock.', 'FixsPanel')
+        Compat    = @('PageCompat', 'Compatibilidade', 'Anti-cheat, TPM, Secure Boot e Windows 11, item por item', 'CompatPanel')
+        History   = @('PageHistory', 'Desfazer mudanças', 'Desfaça qualquer mudança e volte como era', 'HistoryPanel')
+        Risk      = @('PageRisk', 'Avançado (cuidado)', 'Trocam segurança por desempenho. Leia os avisos.', 'RiskPanel')
     }
     $changed = $Script:CurrentPage -ne $Page
     $Script:CurrentPage = $Page
@@ -305,6 +306,7 @@ function Show-AstraPage {
     $Script:Sync.ProcOn = ($Page -eq 'Monitor')
     if ($Page -eq 'Monitor') { Start-AstraProcMonitor; $Script:ProcSeen = $null }
     if ($Page -eq 'Compat' -and -not $Script:CompatLoading -and -not $Script:Job) { Start-AstraCompatCheck }
+    if ($Page -eq 'Fixs' -and -not $Script:FixsData -and -not $Script:FixsLoading -and -not $Script:Job) { Start-AstraBedrockCheck }
     if ($Page -eq 'Game' -and -not $Script:GameData -and -not $Script:GameLoading -and -not $Script:Job) { Start-AstraGameCheck }
     if ($Page -eq 'Downloads') {
         Build-AstraDlFilters
@@ -529,13 +531,12 @@ function New-AstraAlertBadge {
 
 function New-AstraTweakRow {
     param($T, [switch]$Risk)
-    $tone = if ($Risk) { 'risk' } else { 'normal' }
+    $tone = 'normal'
     $row = New-AstraRow -Tone $tone
     $row.Cursor = [System.Windows.Input.Cursors]::Hand
-    $cols = if ($Risk) { @('auto', '1', 'auto') } else { @('1', 'auto') }
+    $cols = @('1', 'auto')
     $g = New-AstraGrid $cols
     $col = 0
-    if ($Risk) { [void]$g.Children.Add((New-AstraAlertBadge 24)); $col = 1 }
     $mid = New-Object System.Windows.Controls.StackPanel
     [System.Windows.Controls.Grid]::SetColumn($mid, $col)
     $line = New-Object System.Windows.Controls.WrapPanel
@@ -543,7 +544,7 @@ function New-AstraTweakRow {
     $metaParts = @("impacto $($T.impact.ToLower())")
     if ($T.risk -ne 'Baixo') { $metaParts += "risco $($T.risk.ToLower())" }
     if ($T.reboot) { $metaParts += 'requer reinício' }
-    $meta = New-AstraText -Text ($metaParts -join '  ·  ') -Size 12 -Color $(if ($Risk) { '#9F6B70' } else { '#55555C' })
+    $meta = New-AstraText -Text ($metaParts -join '  ·  ') -Size 12 -Color '#55555C'
     $meta.Margin = New-AstraThickness 12 1 0 0
     $meta.VerticalAlignment = 'Center'
     [void]$line.Children.Add($meta)
@@ -562,7 +563,7 @@ function New-AstraTweakRow {
     [void]$mid.Children.Add($desc)
     [void]$mid.Children.Add((New-AstraTweakAxisPanel $T.id))
     if ($Risk -and $T.danger) {
-        $dg = New-AstraText -Text ("Risco: " + $T.danger) -Size 12 -Color '#F87171' -Wrap
+        $dg = New-AstraText -Text ("Atenção: " + $T.danger) -Size 12 -Color '#A1A1AA' -Wrap
         $dg.Margin = New-AstraThickness 0 6 0 0
         [void]$mid.Children.Add($dg)
     }
@@ -613,11 +614,17 @@ function Update-AstraRowVisual {
     param([string]$Id)
     $it = $Script:TweakItems[$Id]
     if ($Script:Pending.ContainsKey($Id)) {
-        $it.Row.BorderBrush = New-AstraBrush $(if ($it.Risk) { '#F87171' } else { '#8A8A93' })
+        $it.Row.BorderBrush = New-AstraBrush '#8A8A93'
         $it.State.Text = if ($Script:Pending[$Id]) { '•  será ligada' } else { '•  será desligada' }
+        $it.State.Foreground = New-AstraBrush '#F4F4F5'
     } else {
         $it.Row.BorderBrush = New-AstraBrush $it.Border
-        $it.State.Text = ''
+        if ([bool]($Script:LastStatus -and $Script:LastStatus[$Id])) {
+            $it.State.Text = '●  ativo'
+            $it.State.Foreground = New-AstraBrush '#4ADE80'
+        } else {
+            $it.State.Text = ''
+        }
     }
 }
 
@@ -1649,6 +1656,7 @@ Invoke-AstraTool -Id $Id
 function Get-AstraToolDefs {
     return @(
         @{ Id = 'repair'; Glyph = 0xE90F; Title = 'Reparar arquivos do Windows'; Desc = 'Roda o DISM e o SFC para encontrar e consertar arquivos corrompidos do sistema. Resolve erros estranhos, travamentos e programas que não abrem.'; Time = '15 a 30 minutos'; Confirm = $true }
+        @{ Id = 'winupdate'; Glyph = 0xE895; Title = 'Reativar o Windows Update'; Desc = 'Liga de uma vez tudo o que o Windows Update precisa: os serviços, as políticas de bloqueio, as pausas e as tarefas agendadas. Não deixa pela metade. Use quando o Update foi desligado por outro otimizador ou por um "Windows Update Blocker".'; Time = 'menos de 1 minuto'; Confirm = $true }
         @{ Id = 'network'; Glyph = 0xE968; Title = 'Resetar a rede'; Desc = 'Reseta o Winsock, o TCP/IP e o cache de DNS. Use quando a internet estiver estranha, sites não abrirem ou o ping estiver instável. Pede reinício.'; Time = 'menos de 1 minuto'; Confirm = $true }
         @{ Id = 'dns'; Glyph = 0xE774; Title = 'Limpar cache de DNS'; Desc = 'Resolve sites que não carregam ou abrem uma versão antiga depois de mudanças no provedor.'; Time = 'instantâneo'; Confirm = $false }
         @{ Id = 'explorer'; Glyph = 0xE72C; Title = 'Reiniciar o Explorer'; Desc = 'Recarrega a barra de tarefas, o Menu Iniciar e a área de trabalho. Útil quando algo some ou trava, e para aplicar o menu de contexto clássico.'; Time = 'alguns segundos'; Confirm = $false }
@@ -2654,6 +2662,8 @@ function Start-AstraGui {
     Initialize-AstraV12
     Initialize-AstraV15
     Initialize-AstraV16
+    Initialize-AstraFixs
+    Initialize-AstraSearch
 
     # Janela
     $Script:UI['BtnMin'].Add_Click({ $Script:Window.WindowState = 'Minimized' })

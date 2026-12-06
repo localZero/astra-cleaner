@@ -1670,9 +1670,9 @@
     },
     {
       "id": "wu-auto-off",
-      "name": "Desativar atualizações automáticas",
+      "name": "Atualizações automáticas do Windows",
       "category": "Cuidado",
-      "description": "O Windows para de baixar e instalar atualizações sozinho. Você continua podendo atualizar manualmente em Configurações > Windows Update.",
+      "description": "O Windows Update está ligado: ele baixa e instala as correções sozinho, que é o recomendado. Ligue o interruptor abaixo só se quiser que ele pare de atualizar sozinho — você ainda poderá atualizar quando quiser em Configurações > Windows Update.",
       "impact": "Baixo",
       "risk": "Alto",
       "reboot": false,
@@ -1688,7 +1688,7 @@
       "silences": [
         "fix-windows-update"
       ],
-      "danger": "Correções de segurança param de chegar. Se usar, lembre de atualizar manualmente pelo menos uma vez por mês."
+      "danger": "Se desligar as atualizações automáticas, as correções de segurança param de chegar. Se fizer isso, lembre de atualizar manualmente pelo menos uma vez por mês."
     },
     {
       "id": "fix-uac",

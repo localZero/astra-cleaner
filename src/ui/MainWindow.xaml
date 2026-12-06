@@ -362,12 +362,14 @@
             <TextBlock Text="PROGRAMAS" Style="{StaticResource NavGroup}"/>
             <RadioButton Name="NavPrograms" Style="{StaticResource Nav}" Tag="&#xE71D;"><DockPanel LastChildFill="True"><Border Name="BadgePrograms" DockPanel.Dock="Right" Visibility="Collapsed" CornerRadius="9" Background="#1E3A8A" Padding="7,1,7,2" Margin="6,0,6,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Border.RenderTransform><TextBlock Name="BadgeProgramsText" Text="" FontSize="11" FontWeight="Bold" Foreground="#DBEAFE"/></Border><TextBlock Text="Meus programas"/></DockPanel></RadioButton>
             <RadioButton Name="NavDownloads" Style="{StaticResource Nav}" Tag="&#xE896;"><DockPanel LastChildFill="True"><Border Name="BadgeDownloads" DockPanel.Dock="Right" Visibility="Collapsed" CornerRadius="9" Background="#1E3A8A" Padding="7,1,7,2" Margin="6,0,6,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Border.RenderTransform><TextBlock Name="BadgeDownloadsText" Text="" FontSize="11" FontWeight="Bold" Foreground="#DBEAFE"/></Border><TextBlock Text="Baixar programas"/></DockPanel></RadioButton>
-            <TextBlock Text="ACOMPANHAR E CONSERTAR" Style="{StaticResource NavGroup}"/>
-            <RadioButton Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9F9;" Content="O que está pesando"/>
+            <TextBlock Text="CONSERTAR" Style="{StaticResource NavGroup}"/>
             <RadioButton Name="NavTools" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Ferramentas"/>
+            <RadioButton Name="NavFixs" Style="{StaticResource Nav}" Tag="&#xE713;" Content="FIXS (jogos)"/>
+            <RadioButton Name="NavCompat" Style="{StaticResource Nav}" Tag="&#xE72E;" Content="Compatibilidade"/>
+            <TextBlock Text="ACOMPANHAR" Style="{StaticResource NavGroup}"/>
+            <RadioButton Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9F9;" Content="O que está pesando"/>
             <RadioButton Name="NavHistory" Style="{StaticResource Nav}" Tag="&#xE81C;" Content="Desfazer mudanças"/>
             <TextBlock Text="AVANÇADO" Style="{StaticResource NavGroup}"/>
-            <RadioButton Name="NavCompat" Style="{StaticResource Nav}" Tag="&#xE72E;" Content="Compatibilidade"/>
             <RadioButton Name="NavRisk" Style="{StaticResource Nav}" Tag="&#xE7BA;" Foreground="#F87171" FontWeight="Bold">
               <TextBlock Text="Avançado (cuidado)" FontWeight="SemiBold" Foreground="#F87171"/>
             </RadioButton>
@@ -982,6 +984,11 @@
         <!-- ========== FERRAMENTAS ========== -->
         <ScrollViewer Name="PageTools" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
           <StackPanel Name="ToolsPanel" Margin="32,6,28,14"/>
+        </ScrollViewer>
+
+        <!-- ========== FIXS ========== -->
+        <ScrollViewer Name="PageFixs" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <StackPanel Name="FixsPanel" Margin="32,6,28,14"/>
         </ScrollViewer>
 
         <!-- ========== COMPATIBILIDADE ========== -->

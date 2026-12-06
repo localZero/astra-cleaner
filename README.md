@@ -4,7 +4,7 @@
 
 <br>
 
-[![Versão](https://img.shields.io/badge/versão-1.7.1-fafafa?style=for-the-badge&labelColor=18181b)](CHANGELOG.md)
+[![Versão](https://img.shields.io/badge/versão-1.8.0-fafafa?style=for-the-badge&labelColor=18181b)](CHANGELOG.md)
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-fafafa?style=for-the-badge&labelColor=18181b&logo=windows&logoColor=white)](#requisitos)
 [![PowerShell](https://img.shields.io/badge/PowerShell-5.1-fafafa?style=for-the-badge&labelColor=18181b&logo=powershell&logoColor=white)](#para-desenvolvedores)
 [![Licença](https://img.shields.io/badge/licença-MIT-fafafa?style=for-the-badge&labelColor=18181b)](LICENSE)
@@ -67,6 +67,9 @@ Cada ajuste mostra o que faz, o impacto, o risco e se precisa reiniciar. Nada fi
 4. No **Início**, siga os 3 passos de "Por onde começar".
 
 > [!TIP]
+> Não achou alguma coisa? Aperte **Ctrl+K** (ou clique em **Buscar** no topo) e digite o que quer fazer: `fps`, `limpar`, `minecraft`, `desinstalar`...
+
+> [!TIP]
 > Se o Windows bloquear o arquivo baixado: botão direito no `.zip` > **Propriedades** > marque **Desbloquear** > OK. Depois extraia.
 
 <details>
@@ -122,6 +125,7 @@ O menu vai do mais simples ao mais avançado. O passo a passo de cada página es
 |---|---|
 | **O que está pesando** | Programas que mais usam CPU, RAM, disco e rede, ao vivo. |
 | **Ferramentas** | Consertar o Windows e a internet, teste de DNS, saúde dos discos, duplicados, drivers antigos, backup de drivers, kit pós-formatação e manutenção semanal. |
+| **FIXS** | Consertos prontos para jogos. Primeiro: **Minecraft Bedrock** (Gaming Services, Xbox Identity Provider, Store, GameInput, Visual C++, serviços, bloqueios no hosts e relógio). |
 | **Desfazer mudanças** | Tudo o que foi aplicado, com desfazer item por item. |
 
 ### ⚠ Avançado
@@ -290,7 +294,7 @@ Tipos de registro: `DWord`, `QWord`, `String`, `ExpandString`, `MultiString`, `B
 <summary><b>Publicar uma versão</b></summary>
 
 1. Mude o número em `VERSION` e escreva a seção nova no `CHANGELOG.md`.
-2. Crie e envie a tag: `git tag v1.7.1 && git push --tags`.
+2. Crie e envie a tag: `git tag v1.8.0 && git push --tags`.
 3. O GitHub Actions gera o `.zip`, o `SHA256SUMS.txt` e a release com as notas do changelog.
 
 </details>

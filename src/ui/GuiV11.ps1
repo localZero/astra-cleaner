@@ -128,15 +128,24 @@ function New-AstraTweakAxisPanel {
     param([string]$Id)
     $a = Get-AstraTweakAxes $Id
     $wp = New-Object System.Windows.Controls.WrapPanel
-    $wp.Margin = New-AstraThickness 0 6 0 0
-    $p = switch ($a.Perf) { 3 { @('Desempenho: ganho alto', '#4ADE80') } 2 { @('Desempenho: ganho médio', '#4ADE80') } 1 { @('Desempenho: ganho pequeno', '#A3E635') } default { @('Desempenho: não muda', '#71717A') } }
-    $s = switch ($a.Sec) { -2 { @('Segurança: reduz muito', '#F87171') } -1 { @('Segurança: reduz', '#FB923C') } 1 { @('Segurança: melhora', '#4ADE80') } default { @('Segurança: não muda', '#71717A') } }
-    $e = switch ($a.Stab) { -1 { @('Estabilidade: pode dar problema em alguns PCs', '#FACC15') } 1 { @('Estabilidade: melhora', '#4ADE80') } default { @('Estabilidade: não muda', '#71717A') } }
-    $tips = @('Quanto essa opção costuma deixar o PC mais rápido ou leve.', 'Se a opção deixa o PC mais exposto a vírus e ataques.', 'Se a opção pode causar travamentos, erros ou incompatibilidades.')
-    $i = 0
-    foreach ($x in @($p, $s, $e)) {
+    # Mostra só os selos que mudam algo: menos poluição visual nos cards.
+    $badges = @()
+    if ($a.Perf -ne 0) {
+        $p = switch ($a.Perf) { 3 { @('Desempenho: ganho alto', '#4ADE80') } 2 { @('Desempenho: ganho médio', '#4ADE80') } default { @('Desempenho: ganho pequeno', '#A3E635') } }
+        $badges += , @($p[0], $p[1], 'Quanto essa opção costuma deixar o PC mais rápido ou leve.')
+    }
+    if ($a.Sec -ne 0) {
+        $s = switch ($a.Sec) { -2 { @('Segurança: reduz muito', '#FB923C') } -1 { @('Segurança: reduz', '#FBBF24') } 1 { @('Segurança: melhora', '#4ADE80') } }
+        $badges += , @($s[0], $s[1], 'Se a opção deixa o PC mais exposto a vírus e ataques.')
+    }
+    if ($a.Stab -ne 0) {
+        $e = switch ($a.Stab) { -1 { @('Estabilidade: pode dar problema em alguns PCs', '#FACC15') } 1 { @('Estabilidade: melhora', '#4ADE80') } }
+        $badges += , @($e[0], $e[1], 'Se a opção pode causar travamentos, erros ou incompatibilidades.')
+    }
+    $wp.Margin = if ($badges.Count) { New-AstraThickness 0 6 0 0 } else { New-AstraThickness 0 0 0 0 }
+    foreach ($x in $badges) {
         $b = New-AstraBadge -Text $x[0] -Hex $x[1]
-        $b.ToolTip = $tips[$i]; $i++
+        $b.ToolTip = $x[2]
         [void]$wp.Children.Add($b)
     }
     return $wp
