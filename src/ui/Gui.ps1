@@ -1651,6 +1651,7 @@ Invoke-AstraTool -Id $Id
 function Get-AstraToolDefs {
     return @(
         @{ Id = 'repair'; Glyph = 0xE90F; Title = 'Reparar arquivos do Windows'; Desc = 'Roda o DISM e o SFC para encontrar e consertar arquivos corrompidos do sistema. Resolve erros estranhos, travamentos e programas que não abrem.'; Time = '15 a 30 minutos'; Confirm = $true }
+        @{ Id = 'winupdate'; Glyph = 0xE895; Title = 'Reativar o Windows Update'; Desc = 'Liga de uma vez tudo o que o Windows Update precisa: os serviços, as políticas de bloqueio, as pausas e as tarefas agendadas. Não deixa pela metade. Use quando o Update foi desligado por outro otimizador ou por um "Windows Update Blocker".'; Time = 'menos de 1 minuto'; Confirm = $true }
         @{ Id = 'network'; Glyph = 0xE968; Title = 'Resetar a rede'; Desc = 'Reseta o Winsock, o TCP/IP e o cache de DNS. Use quando a internet estiver estranha, sites não abrirem ou o ping estiver instável. Pede reinício.'; Time = 'menos de 1 minuto'; Confirm = $true }
         @{ Id = 'dns'; Glyph = 0xE774; Title = 'Limpar cache de DNS'; Desc = 'Resolve sites que não carregam ou abrem uma versão antiga depois de mudanças no provedor.'; Time = 'instantâneo'; Confirm = $false }
         @{ Id = 'explorer'; Glyph = 0xE72C; Title = 'Reiniciar o Explorer'; Desc = 'Recarrega a barra de tarefas, o Menu Iniciar e a área de trabalho. Útil quando algo some ou trava, e para aplicar o menu de contexto clássico.'; Time = 'alguns segundos'; Confirm = $false }

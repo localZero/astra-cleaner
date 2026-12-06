@@ -5400,7 +5400,81 @@ function Invoke-AstraTool {
             if (New-AstraRestorePoint -Description 'Astra Cleaner - ponto manual') { return 'Ponto de restauração criado.' }
             return 'Não foi possível criar o ponto de restauração. Veja a Atividade para detalhes.'
         }
+        'winupdate' {
+            return (Enable-AstraWindowsUpdate)
+        }
     }
+}
+
+# Reativa o Windows Update por completo, de uma vez: serviços, políticas, pausas e tarefas.
+# Pensado para desfazer "desligadores" (Windows Update Blocker, scripts de debloat) que travam
+# o WU por vários lados ao mesmo tempo. Usa Set-AstraBedrockService, que destrava até serviços
+# bloqueados por ACL (take ownership + remover regras "negar" como SYSTEM).
+function Enable-AstraWindowsUpdate {
+    $changes = New-Object System.Collections.Generic.List[string]
+    $fails = New-Object System.Collections.Generic.List[string]
+    Write-AstraLog 'Windows Update: reativando tudo (serviços, políticas, pausas e tarefas)...'
+
+    # 1) Serviços na configuração de fábrica
+    $svcs = @(
+        @{ Name = 'wuauserv'; Want = 'Manual'; Title = 'Windows Update' }
+        @{ Name = 'UsoSvc'; Want = 'AutomaticDelayed'; Title = 'Orquestrador de Atualizações' }
+        @{ Name = 'WaaSMedicSvc'; Want = 'Manual'; Title = 'Reparo do Windows Update (Medic)' }
+        @{ Name = 'BITS'; Want = 'Manual'; Title = 'Transferência em segundo plano (BITS)' }
+        @{ Name = 'DoSvc'; Want = 'Manual'; Title = 'Otimização de Entrega' }
+        @{ Name = 'cryptsvc'; Want = 'Automatic'; Title = 'Serviços de Criptografia' }
+        @{ Name = 'TrustedInstaller'; Want = 'Manual'; Title = 'Instalador de Módulos do Windows' }
+    )
+    foreach ($s in $svcs) {
+        if (-not (Get-AstraServiceStartup -Name $s.Name)) { continue }  # não existe nesta máquina
+        try { Set-AstraBedrockService -Name $s.Name -Want $s.Want; $changes.Add("$($s.Title) ligado") }
+        catch { Write-AstraLog "  $($s.Title): $($_.Exception.Message)" 'AVISO'; $fails.Add($s.Title) }
+    }
+
+    # 2) Políticas que bloqueiam ou escondem o Windows Update
+    $pol = @(
+        @{ Path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'; Names = @('NoAutoUpdate', 'AUOptions', 'UseWUServer', 'NoAutoRebootWithLoggedOnUsers') }
+        @{ Path = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; Names = @('DisableWindowsUpdateAccess', 'DoNotConnectToWindowsUpdateInternetLocations', 'SetDisableUXWUAccess', 'DisableDualScan', 'WUServer', 'WUStatusServer', 'TargetReleaseVersion', 'TargetReleaseVersionInfo', 'ProductVersion') }
+        @{ Path = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update'; Names = @('NoAutoUpdate', 'AUOptions') }
+        @{ Path = 'HKLM\SOFTWARE\Microsoft\PolicyManager\default\Update\ActivateUpdate'; Names = @('value') }
+    )
+    $polN = 0
+    foreach ($p in $pol) {
+        foreach ($n in $p.Names) {
+            $v = Get-AstraRegValue -Path $p.Path -Name $n
+            if ($v.Exists) { try { Remove-AstraRegValue -Path $p.Path -Name $n; $polN++; Write-AstraLog "  política removida: $n" } catch { } }
+        }
+    }
+    if ($polN) { $changes.Add("$polN política(s) de bloqueio removida(s)") }
+
+    # 3) Pausas de atualização ("adiar por N dias")
+    $ux = 'HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings'
+    $pauseN = 0
+    foreach ($n in 'PauseUpdatesExpiryTime', 'PauseFeatureUpdatesStartTime', 'PauseFeatureUpdatesEndTime', 'PauseQualityUpdatesStartTime', 'PauseQualityUpdatesEndTime', 'PauseUpdatesStartTime', 'FlightSettingsMaxPauseDays') {
+        $v = Get-AstraRegValue -Path $ux -Name $n
+        if ($v.Exists) { try { Remove-AstraRegValue -Path $ux -Name $n; $pauseN++ } catch { } }
+    }
+    if ($pauseN) { $changes.Add('pausa de atualizações removida') }
+
+    # 4) Tarefas agendadas do Windows Update que tenham sido desativadas
+    $taskN = 0
+    foreach ($base in '\Microsoft\Windows\WindowsUpdate\', '\Microsoft\Windows\UpdateOrchestrator\', '\Microsoft\Windows\InstallService\', '\Microsoft\Windows\WaaSMedic\') {
+        foreach ($t in @(Get-ScheduledTask -TaskPath $base -ErrorAction SilentlyContinue | Where-Object { $_.State -eq 'Disabled' })) {
+            try { Enable-ScheduledTask -TaskName $t.TaskName -TaskPath $t.TaskPath -ErrorAction Stop | Out-Null; $taskN++ } catch { }
+        }
+    }
+    if ($taskN) { $changes.Add("$taskN tarefa(s) reativada(s)") }
+
+    # 5) Liga os serviços agora
+    foreach ($n in 'wuauserv', 'BITS', 'UsoSvc') { try { Start-Service -Name $n -ErrorAction Stop } catch { } }
+
+    if ($fails.Count) {
+        Write-AstraLog "Windows Update: reativado, mas $($fails.Count) serviço(s) resistiram." 'AVISO'
+        return "Liguei o Windows Update: $($changes -join '; '). Mas estes resistiram: $($fails -join ', '). Quase sempre é um bloqueador ativo (ex.: Windows Update Blocker): abra ele, clique em Ativar/Enable e rode de novo. Reinicie o PC no final."
+    }
+    Write-AstraLog 'Windows Update: tudo reativado.' 'OK'
+    if (-not $changes.Count) { return 'O Windows Update já estava ligado e sem bloqueios. Nada a mudar.' }
+    return "Pronto: $($changes -join '; '). Reinicie o PC e depois abra Configurações > Windows Update > Procurar atualizações."
 }
 # ===== src\core\Events.ps1 =====
 # Análise de desligamentos inesperados e telas azuis a partir dos registros do Windows.
@@ -11069,6 +11143,7 @@ Invoke-AstraTool -Id $Id
 function Get-AstraToolDefs {
     return @(
         @{ Id = 'repair'; Glyph = 0xE90F; Title = 'Reparar arquivos do Windows'; Desc = 'Roda o DISM e o SFC para encontrar e consertar arquivos corrompidos do sistema. Resolve erros estranhos, travamentos e programas que não abrem.'; Time = '15 a 30 minutos'; Confirm = $true }
+        @{ Id = 'winupdate'; Glyph = 0xE895; Title = 'Reativar o Windows Update'; Desc = 'Liga de uma vez tudo o que o Windows Update precisa: os serviços, as políticas de bloqueio, as pausas e as tarefas agendadas. Não deixa pela metade. Use quando o Update foi desligado por outro otimizador ou por um "Windows Update Blocker".'; Time = 'menos de 1 minuto'; Confirm = $true }
         @{ Id = 'network'; Glyph = 0xE968; Title = 'Resetar a rede'; Desc = 'Reseta o Winsock, o TCP/IP e o cache de DNS. Use quando a internet estiver estranha, sites não abrirem ou o ping estiver instável. Pede reinício.'; Time = 'menos de 1 minuto'; Confirm = $true }
         @{ Id = 'dns'; Glyph = 0xE774; Title = 'Limpar cache de DNS'; Desc = 'Resolve sites que não carregam ou abrem uma versão antiga depois de mudanças no provedor.'; Time = 'instantâneo'; Confirm = $false }
         @{ Id = 'explorer'; Glyph = 0xE72C; Title = 'Reiniciar o Explorer'; Desc = 'Recarrega a barra de tarefas, o Menu Iniciar e a área de trabalho. Útil quando algo some ou trava, e para aplicar o menu de contexto clássico.'; Time = 'alguns segundos'; Confirm = $false }
@@ -14417,7 +14492,7 @@ function Group-AstraToolsPanel {
         'Jogos e desempenho' = 'Teste antes|Liberar RAM|latência|dispositivos|Relatório'
         'Internet' = 'internet|DNS|rede'
         'Discos e arquivos' = 'disco|duplicados|drivers antigos|Manutenção'
-        'Consertar o Windows' = 'Reparar|Explorer|restauração'
+        'Consertar o Windows' = 'Reparar|Explorer|restauração|Windows Update'
     }
     $cards = @($panel.Children)
     $panel.Children.Clear()

@@ -6,6 +6,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ## [1.8.0]
 
 ### Adicionado
+- **Botão "Reativar o Windows Update"** (Ferramentas > Consertar o Windows): liga de uma vez tudo o que o Update precisa — serviços (incl. os travados por ACL de um "Windows Update Blocker", destravados como SYSTEM), políticas de bloqueio, pausas e tarefas agendadas. Não deixa pela metade.
 - **Menu reorganizado.** As páginas de conserto (Ferramentas, FIXS e Compatibilidade) ficam juntas no grupo **CONSERTAR**; **ACOMPANHAR** reúne "O que está pesando" e "Desfazer mudanças"; o grupo perigoso fica sozinho no fim. Os textos de cada página ficaram mais curtos e diretos, e a FIXS ganhou um ícone próprio.
 - **Busca em todo o app.** Botão **Buscar** no topo (ou **Ctrl+K** / **Ctrl+F**) acha qualquer página, ajuste do Windows, ferramenta, conserto, aba de programas ou download pelo nome ou pelo que faz, sem precisar de acento. Setas escolhem, Enter abre e já leva até o item.
 - **Nova página FIXS** (menu Acompanhar e consertar): consertos prontos para jogos que dependem de peças do Windows.

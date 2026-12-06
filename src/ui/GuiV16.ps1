@@ -346,7 +346,7 @@ function Group-AstraToolsPanel {
         'Jogos e desempenho' = 'Teste antes|Liberar RAM|latência|dispositivos|Relatório'
         'Internet' = 'internet|DNS|rede'
         'Discos e arquivos' = 'disco|duplicados|drivers antigos|Manutenção'
-        'Consertar o Windows' = 'Reparar|Explorer|restauração'
+        'Consertar o Windows' = 'Reparar|Explorer|restauração|Windows Update'
     }
     $cards = @($panel.Children)
     $panel.Children.Clear()
