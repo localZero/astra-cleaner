@@ -94,7 +94,7 @@ function Show-AstraFixs {
         $b.Margin = New-AstraThickness 0 3 0 3
         [void]$bs.Children.Add($b)
     }
-    $bA = New-AstraDlButton 'Abrir o Minecraft' $(if ($fixIds.Count) { 'Ghost' } else { 'Primary' }) $null { try { Start-Process 'minecraft:' } catch { Show-AstraDialog -Info -Glyph 0xE7BA -OkText 'OK' -Title 'Não abriu' -Text 'O Minecraft não está instalado ou não está registrado. Instale pela Microsoft Store ou pelo app Xbox.' } }
+    $bA = New-AstraDlButton 'Abrir o Minecraft' $(if ($fixIds.Count) { 'Ghost' } else { 'Primary' }) $null { try { Start-Process 'minecraft:' } catch { Show-AstraDialog -Info -Glyph 0xE7BA -OkText 'OK' -Title 'Não abriu' -Text 'O Minecraft não está instalado ou não está registrado. Instale pela Microsoft Store.' } }
     $bA.Margin = New-AstraThickness 0 3 0 3
     [void]$bs.Children.Add($bA)
     [void]$g.Children.Add($bs)
@@ -119,7 +119,7 @@ function Show-AstraFixs {
     $tools = @(
         @{ T = 'Fazer backup dos mundos'; S = 'Copia mundos, packs e configurações (versão nova e a antiga UWP) para Documentos\Astra - Backup Minecraft. Faça antes de reinstalar o jogo.'; G = 0xE8C8; Id = 'tool:backup'; C = 'Copia as pastas do Minecraft Bedrock para Documentos\Astra - Backup Minecraft. Nada é apagado.' }
         @{ T = 'Limpar o cache da Microsoft Store'; S = 'O wsreset da Microsoft. Resolve download parado, "Tente novamente" e erros 0x80... na Store.'; G = 0xE719; Id = 'tool:wsreset'; C = 'Roda o wsreset (limpa o cache da Store). A Store pode abrir sozinha no final; é normal.' }
-        @{ T = 'Registrar de novo os apps da Xbox e da Store'; S = 'Conserta Store, Xbox Identity Provider, app Xbox e Launcher que abrem e fecham ou não aceitam login.'; G = 0xE72C; Id = 'tool:reregister'; C = 'Registra de novo os apps da Store e da Xbox instalados. Não apaga dados nem desinstala nada.' }
+        @{ T = 'Registrar de novo os apps da Xbox e da Store'; S = 'Conserta Store, Xbox Identity Provider e Launcher que abrem e fecham ou não aceitam login.'; G = 0xE72C; Id = 'tool:reregister'; C = 'Registra de novo os apps da Store e da Xbox instalados. Não apaga dados nem desinstala nada.' }
         @{ T = 'Reinstalar o Gaming Services'; S = 'O conserto que a Microsoft indica para "falta um componente necessário", "Instalando dependências" travado e erro 0x80073CFC.'; G = 0xE7FC; Id = 'tool:gamingservices'; C = 'Remove o Gaming Services e instala de novo pela Microsoft Store. Seus jogos e saves não são apagados. Reinicie o PC no final.' }
     )
     foreach ($x in $tools) {
@@ -128,7 +128,7 @@ function Show-AstraFixs {
         [void]$p.Children.Add($c.Card)
     }
 
-    $foot = New-AstraText -Text 'Desde a versão 1.21.120 o Minecraft Bedrock no PC usa o formato GDK (pasta C:\XboxGames) e depende do Gaming Services, da conta Xbox e da Microsoft Store. Mundos novos ficam em %AppData%\Minecraft Bedrock. Fontes: suporte da Microsoft (Gaming Services, wsreset) e documentação do GDK.' -Size 11 -Color '#55555C' -Wrap
+    $foot = New-AstraText -Text 'Desde a versão 1.21.120 o Minecraft Bedrock no PC usa o formato GDK (pasta C:\XboxGames) e depende do Gaming Services, da conta Xbox e da Microsoft Store (o app Xbox não é necessário). Mundos novos ficam em %AppData%\Minecraft Bedrock. Fontes: suporte da Microsoft (Gaming Services, wsreset) e documentação do GDK.' -Size 11 -Color '#55555C' -Wrap
     $foot.Margin = New-AstraThickness 2 10 0 0
     [void]$p.Children.Add($foot)
     $bR = New-AstraDlButton 'Verificar de novo' 'Ghost' $null { Start-AstraBedrockCheck }

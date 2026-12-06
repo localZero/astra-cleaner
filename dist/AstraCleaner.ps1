@@ -8853,7 +8853,7 @@ function Get-AstraBedrockPackages {
         @{ Name = 'Microsoft.GamingServices'; Title = 'Gaming Services'; StoreId = '9MWPM2CQNLHN'; Need = 'req'; What = 'Base de todo jogo da Microsoft no PC. Sem ele o Minecraft não instala, não atualiza ou dá "falta um componente necessário".' }
         @{ Name = 'Microsoft.XboxIdentityProvider'; Title = 'Xbox Identity Provider'; StoreId = '9WZDNCRD1HKW'; Need = 'req'; What = 'Faz o login da conta Microsoft/Xbox dentro do jogo (Realms, servidores, amigos e Marketplace).' }
         @{ Name = 'Microsoft.Xbox.TCUI'; Title = 'Xbox TCUI'; StoreId = '9NKNC0LD5NN6'; Need = 'rec'; What = 'Telas de perfil, amigos e convites da Xbox dentro do jogo.' }
-        @{ Name = 'Microsoft.GamingApp'; Title = 'App Xbox'; StoreId = '9MV0B5HZVK9Z'; Need = 'rec'; What = 'Instala e repara jogos da Microsoft e tem a "Ferramenta de reparo do Gaming Services".' }
+        @{ Name = 'Microsoft.GamingApp'; Title = 'App Xbox'; StoreId = '9MV0B5HZVK9Z'; Need = 'opt'; What = 'Opcional: o Minecraft não depende do app Xbox, só do Gaming Services. Ele serve apenas como outro jeito de instalar o jogo.' }
         @{ Name = 'Microsoft.4297127D64EC6'; Title = 'Minecraft Launcher'; StoreId = '9PGW18NPBZV5'; Need = 'opt'; What = 'Launcher oficial (Java e Bedrock). Opcional: o Bedrock também abre pelo menu Iniciar.' }
     )
 }
@@ -8965,10 +8965,10 @@ function Get-AstraBedrockState {
     if ($mc.Installed) {
         $d = "Instalado$(if ($mc.Version) { " (versão $($mc.Version))" })$(if ($mc.Preview) { ', Preview' })."
         if ($mc.Dirs.Count) { $d += " Pasta: $($mc.Dirs[0])." }
-        if (-not $mc.Gdk) { $d += ' É a versão antiga (UWP): a Microsoft trocou o Bedrock para o formato novo (GDK) na 1.21.120. Atualize pela Store ou pelo app Xbox.' }
+        if (-not $mc.Gdk) { $d += ' É a versão antiga (UWP): a Microsoft trocou o Bedrock para o formato novo (GDK) na 1.21.120. Atualize pela Microsoft Store.' }
         & $add @{ Id = 'game'; Group = 'Jogo'; Title = 'Minecraft for Windows (Bedrock)'; Level = $(if ($mc.Gdk) { 'ok' } else { 'warn' }); Detail = $d; Fix = $false; Open = $true }
     } else {
-        & $add @{ Id = 'game'; Group = 'Jogo'; Title = 'Minecraft for Windows (Bedrock)'; Level = 'info'; Detail = 'Não encontrei o jogo instalado. Conserte os itens abaixo primeiro e depois instale pela Store, pelo app Xbox ou pelo Minecraft Launcher.'; Fix = $false; Store = '9NBLGGH2JHXJ' }
+        & $add @{ Id = 'game'; Group = 'Jogo'; Title = 'Minecraft for Windows (Bedrock)'; Level = 'info'; Detail = 'Não encontrei o jogo instalado. Conserte os itens abaixo primeiro e depois instale pela Microsoft Store (ou pelo Minecraft Launcher).'; Fix = $false; Store = '9NBLGGH2JHXJ' }
     }
 
     # Apps da Microsoft
@@ -8987,7 +8987,8 @@ function Get-AstraBedrockState {
             $lv = switch ($p.Need) { 'req' { 'bad' } 'rec' { 'warn' } default { 'info' } }
             $det += ' Não está instalado.'
         }
-        & $add @{ Id = "pkg:$($p.Name)"; Group = 'Apps da Microsoft'; Title = $p.Title; Level = $lv; Detail = $det; Fix = ($lv -ne 'ok') }
+        # Opcionais só aparecem como informação: o Astra não instala sozinho
+        & $add @{ Id = "pkg:$($p.Name)"; Group = 'Apps da Microsoft'; Title = $p.Title; Level = $lv; Detail = $det; Fix = ($lv -in 'bad', 'warn'); Store = $(if ($lv -eq 'info' -and $p.StoreId) { $p.StoreId } else { $null }) }
     }
 
     # Componentes
@@ -9282,7 +9283,7 @@ function Invoke-AstraBedrockFix {
     if ($ids -contains 'tool:gamingservices') { & $run 'Reinstalar o Gaming Services' { if (-not (Reset-AstraGamingServices)) { throw 'abri a Store para concluir' } } }
     if ($ids -contains 'tool:reregister') {
         & $run 'Registrar de novo os apps da Xbox e da Store' {
-            foreach ($n in 'Microsoft.WindowsStore', 'Microsoft.StorePurchaseApp', 'Microsoft.DesktopAppInstaller', 'Microsoft.XboxIdentityProvider', 'Microsoft.Xbox.TCUI', 'Microsoft.GamingApp', 'Microsoft.4297127D64EC6') {
+            foreach ($n in 'Microsoft.WindowsStore', 'Microsoft.StorePurchaseApp', 'Microsoft.DesktopAppInstaller', 'Microsoft.XboxIdentityProvider', 'Microsoft.Xbox.TCUI', 'Microsoft.4297127D64EC6') {
                 if (Get-AstraBedrockAppx $n) { Write-AstraLog "FIXS: registrando $n..."; [void](Register-AstraAppx $n) }
             }
         }
@@ -14425,7 +14426,7 @@ function Show-AstraFixs {
         $b.Margin = New-AstraThickness 0 3 0 3
         [void]$bs.Children.Add($b)
     }
-    $bA = New-AstraDlButton 'Abrir o Minecraft' $(if ($fixIds.Count) { 'Ghost' } else { 'Primary' }) $null { try { Start-Process 'minecraft:' } catch { Show-AstraDialog -Info -Glyph 0xE7BA -OkText 'OK' -Title 'Não abriu' -Text 'O Minecraft não está instalado ou não está registrado. Instale pela Microsoft Store ou pelo app Xbox.' } }
+    $bA = New-AstraDlButton 'Abrir o Minecraft' $(if ($fixIds.Count) { 'Ghost' } else { 'Primary' }) $null { try { Start-Process 'minecraft:' } catch { Show-AstraDialog -Info -Glyph 0xE7BA -OkText 'OK' -Title 'Não abriu' -Text 'O Minecraft não está instalado ou não está registrado. Instale pela Microsoft Store.' } }
     $bA.Margin = New-AstraThickness 0 3 0 3
     [void]$bs.Children.Add($bA)
     [void]$g.Children.Add($bs)
@@ -14450,7 +14451,7 @@ function Show-AstraFixs {
     $tools = @(
         @{ T = 'Fazer backup dos mundos'; S = 'Copia mundos, packs e configurações (versão nova e a antiga UWP) para Documentos\Astra - Backup Minecraft. Faça antes de reinstalar o jogo.'; G = 0xE8C8; Id = 'tool:backup'; C = 'Copia as pastas do Minecraft Bedrock para Documentos\Astra - Backup Minecraft. Nada é apagado.' }
         @{ T = 'Limpar o cache da Microsoft Store'; S = 'O wsreset da Microsoft. Resolve download parado, "Tente novamente" e erros 0x80... na Store.'; G = 0xE719; Id = 'tool:wsreset'; C = 'Roda o wsreset (limpa o cache da Store). A Store pode abrir sozinha no final; é normal.' }
-        @{ T = 'Registrar de novo os apps da Xbox e da Store'; S = 'Conserta Store, Xbox Identity Provider, app Xbox e Launcher que abrem e fecham ou não aceitam login.'; G = 0xE72C; Id = 'tool:reregister'; C = 'Registra de novo os apps da Store e da Xbox instalados. Não apaga dados nem desinstala nada.' }
+        @{ T = 'Registrar de novo os apps da Xbox e da Store'; S = 'Conserta Store, Xbox Identity Provider e Launcher que abrem e fecham ou não aceitam login.'; G = 0xE72C; Id = 'tool:reregister'; C = 'Registra de novo os apps da Store e da Xbox instalados. Não apaga dados nem desinstala nada.' }
         @{ T = 'Reinstalar o Gaming Services'; S = 'O conserto que a Microsoft indica para "falta um componente necessário", "Instalando dependências" travado e erro 0x80073CFC.'; G = 0xE7FC; Id = 'tool:gamingservices'; C = 'Remove o Gaming Services e instala de novo pela Microsoft Store. Seus jogos e saves não são apagados. Reinicie o PC no final.' }
     )
     foreach ($x in $tools) {
@@ -14459,7 +14460,7 @@ function Show-AstraFixs {
         [void]$p.Children.Add($c.Card)
     }
 
-    $foot = New-AstraText -Text 'Desde a versão 1.21.120 o Minecraft Bedrock no PC usa o formato GDK (pasta C:\XboxGames) e depende do Gaming Services, da conta Xbox e da Microsoft Store. Mundos novos ficam em %AppData%\Minecraft Bedrock. Fontes: suporte da Microsoft (Gaming Services, wsreset) e documentação do GDK.' -Size 11 -Color '#55555C' -Wrap
+    $foot = New-AstraText -Text 'Desde a versão 1.21.120 o Minecraft Bedrock no PC usa o formato GDK (pasta C:\XboxGames) e depende do Gaming Services, da conta Xbox e da Microsoft Store (o app Xbox não é necessário). Mundos novos ficam em %AppData%\Minecraft Bedrock. Fontes: suporte da Microsoft (Gaming Services, wsreset) e documentação do GDK.' -Size 11 -Color '#55555C' -Wrap
     $foot.Margin = New-AstraThickness 2 10 0 0
     [void]$p.Children.Add($foot)
     $bR = New-AstraDlButton 'Verificar de novo' 'Ghost' $null { Start-AstraBedrockCheck }

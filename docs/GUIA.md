@@ -201,7 +201,7 @@ Desde a versão 1.21.120 o Bedrock no PC usa o formato GDK (pasta `C:\XboxGames`
 | Grupo | O que verifica |
 |---|---|
 | **Jogo** | Versão do Windows (build 19041 ou mais novo) e se o Minecraft está instalado no formato novo (GDK). |
-| **Apps da Microsoft** | Microsoft Store, Instalador de Aplicativos (winget), Gaming Services, Xbox Identity Provider, Xbox TCUI, app Xbox e Minecraft Launcher. Instala o que falta e registra de novo o que está danificado. |
+| **Apps da Microsoft** | Microsoft Store, Instalador de Aplicativos (winget), Gaming Services, Xbox Identity Provider e Xbox TCUI. Instala o que falta e registra de novo o que está danificado. App Xbox e Minecraft Launcher aparecem só como opcionais (o Minecraft não depende deles). |
 | **Componentes** | Microsoft GameInput (destrava o "Instalando dependências" e o "Another installation is in progress"), Visual C++ 2015-2022 x64/x86 e VCLibs. Baixados da Microsoft, com a assinatura conferida. |
 | **Serviços do Windows** | Gaming Services, autenticação e rede da Xbox Live, conta Microsoft, instalação e licenças da Store, Windows Update, BITS, Otimização de Entrega, Firewall e horário. Religa os que foram desativados por otimizadores. Se o ajuste Extremo "Serviços do Xbox" estiver aplicado, ele é desfeito. |
 | **Bloqueios** | Políticas que bloqueiam a Store, o Windows Update ou a conta Microsoft; endereços da Xbox, Minecraft ou Store bloqueados no arquivo `hosts`; relógio do PC fora do horário (o login da Xbox falha). Tudo com backup antes. |

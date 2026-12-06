@@ -8,7 +8,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ### Adicionado
 - **Nova página FIXS** (menu Acompanhar e consertar): consertos prontos para jogos que dependem de peças do Windows.
 - **FIXS: Minecraft Bedrock.** Desde a 1.21.120 o Bedrock no PC é um jogo GDK (pasta `C:\XboxGames`) e precisa de várias peças da Microsoft. O Astra verifica e conserta, com 1 clique ou item por item:
-  - **Apps:** Microsoft Store, Instalador de Aplicativos (winget), Gaming Services, Xbox Identity Provider, Xbox TCUI, app Xbox e Minecraft Launcher. Instala pelo winget o que falta (ou abre a página na Store) e registra de novo o que está danificado.
+  - **Apps:** Microsoft Store, Instalador de Aplicativos (winget), Gaming Services, Xbox Identity Provider e Xbox TCUI. Instala pelo winget o que falta (ou abre a página na Store) e registra de novo o que está danificado. O app Xbox e o Minecraft Launcher só aparecem como opcionais: o Minecraft não depende deles.
   - **Componentes:** Microsoft GameInput (destrava o "Instalando dependências" e o "Another installation is in progress"), Visual C++ 2015-2022 x64/x86 e VCLibs, baixados da Microsoft com a assinatura conferida.
   - **Serviços:** Gaming Services, Xbox Live (login, saves e rede), conta Microsoft, instalação e licenças da Store, Windows Update, BITS, Otimização de Entrega, Firewall e horário. Desativados voltam ao padrão do Windows; se o ajuste Extremo "Serviços do Xbox" estiver aplicado, ele é desfeito.
   - **Bloqueios:** políticas que bloqueiam a Store, o Windows Update ou a conta Microsoft; endereços da Xbox/Minecraft/Store no arquivo `hosts`; relógio fora do horário. Tudo com backup em `%ProgramData%\AstraCleaner\backups`.
