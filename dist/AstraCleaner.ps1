@@ -9290,10 +9290,21 @@ function Invoke-AstraGamingRepairTool {
     foreach ($svc in 'GamingServices', 'GamingServicesNet') { if ((Get-AstraServiceStartup -Name $svc) -eq 'Disabled') { Set-AstraBedrockService -Name $svc -Want 'Automatic' } }
     $p = Start-Process -FilePath $file -WorkingDirectory $dir -PassThru
     if (-not $p.WaitForExit(1800000)) { Write-AstraLog '  A ferramenta ainda está aberta; seguindo. Responda Y/N na janela dela para fechar.' 'AVISO' }
-    elseif ($p.ExitCode -ne 0) { Write-AstraLog "  A ferramenta terminou com código $($p.ExitCode)." 'AVISO' }
+    elseif ($p.ExitCode -ne 0) {
+        $hex = ''
+        try { $hex = '0x{0:X8}' -f ([int]$p.ExitCode) } catch { }
+        Write-AstraLog "  A ferramenta terminou com código $($p.ExitCode) ($hex)." 'AVISO'
+    }
+    $code = 0
+    try { $code = [int]$p.ExitCode } catch { }
     Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
     foreach ($svc in 'GamingServices', 'GamingServicesNet') { try { Start-Service -Name $svc -ErrorAction Stop } catch { } }
-    if (-not (Get-AstraBedrockAppx 'Microsoft.GamingServices')) { throw 'o Gaming Services ainda não aparece instalado. Reinicie o PC e rode de novo' }
+    if (-not (Get-AstraBedrockAppx 'Microsoft.GamingServices')) {
+        # 0x8007007E (módulo não encontrado) costuma aparecer quando o Windows Update ou a Otimização de Entrega
+        # acabaram de ser religados: o Windows só carrega esses serviços direito depois de reiniciar
+        if ($code -eq -2147023746 -or $Script:AstraSvcJustFixed) { throw 'o Windows precisa reiniciar antes (os serviços de download acabaram de ser religados). Reinicie o PC e clique em Consertar de novo no Gaming Services' }
+        throw 'o Gaming Services ainda não aparece instalado. Reinicie o PC e rode de novo'
+    }
     Write-AstraLog '  Gaming Services instalado e reparado.' 'OK'
 }
 
@@ -9345,7 +9356,7 @@ function Invoke-AstraBedrockFix {
             if (-not $s) { continue }
             $cur = Get-AstraServiceStartup -Name $s.Name
             if ($null -eq $cur -or $cur -eq $s.Want -or ($cur -match '^Automatic' -and $s.Want -eq 'Manual')) { continue }
-            & $run $s.Title { Write-AstraLog "FIXS: serviço $($s.Name) -> $($s.Want)"; Set-AstraBedrockService -Name $s.Name -Want $s.Want }
+            & $run $s.Title { Write-AstraLog "FIXS: serviço $($s.Name) -> $($s.Want)"; Set-AstraBedrockService -Name $s.Name -Want $s.Want; if ($s.Name -in 'wuauserv', 'DoSvc', 'BITS', 'InstallService', 'AppXSvc', 'ClipSVC') { $Script:AstraSvcJustFixed = $true } }
         }
     }
     # 2. Políticas
