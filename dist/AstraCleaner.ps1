@@ -1684,9 +1684,9 @@ $AstraTweaksJson = @'
     },
     {
       "id": "wu-auto-off",
-      "name": "Desativar atualizações automáticas",
+      "name": "Atualizações automáticas do Windows",
       "category": "Cuidado",
-      "description": "O Windows para de baixar e instalar atualizações sozinho. Você continua podendo atualizar manualmente em Configurações > Windows Update.",
+      "description": "O Windows Update está ligado: ele baixa e instala as correções sozinho, que é o recomendado. Ligue o interruptor abaixo só se quiser que ele pare de atualizar sozinho — você ainda poderá atualizar quando quiser em Configurações > Windows Update.",
       "impact": "Baixo",
       "risk": "Alto",
       "reboot": false,
@@ -1702,7 +1702,7 @@ $AstraTweaksJson = @'
       "silences": [
         "fix-windows-update"
       ],
-      "danger": "Correções de segurança param de chegar. Se usar, lembre de atualizar manualmente pelo menos uma vez por mês."
+      "danger": "Se desligar as atualizações automáticas, as correções de segurança param de chegar. Se fizer isso, lembre de atualizar manualmente pelo menos uma vez por mês."
     },
     {
       "id": "fix-uac",
@@ -10023,13 +10023,12 @@ function New-AstraAlertBadge {
 
 function New-AstraTweakRow {
     param($T, [switch]$Risk)
-    $tone = if ($Risk) { 'risk' } else { 'normal' }
+    $tone = 'normal'
     $row = New-AstraRow -Tone $tone
     $row.Cursor = [System.Windows.Input.Cursors]::Hand
-    $cols = if ($Risk) { @('auto', '1', 'auto') } else { @('1', 'auto') }
+    $cols = @('1', 'auto')
     $g = New-AstraGrid $cols
     $col = 0
-    if ($Risk) { [void]$g.Children.Add((New-AstraAlertBadge 24)); $col = 1 }
     $mid = New-Object System.Windows.Controls.StackPanel
     [System.Windows.Controls.Grid]::SetColumn($mid, $col)
     $line = New-Object System.Windows.Controls.WrapPanel
@@ -10037,7 +10036,7 @@ function New-AstraTweakRow {
     $metaParts = @("impacto $($T.impact.ToLower())")
     if ($T.risk -ne 'Baixo') { $metaParts += "risco $($T.risk.ToLower())" }
     if ($T.reboot) { $metaParts += 'requer reinício' }
-    $meta = New-AstraText -Text ($metaParts -join '  ·  ') -Size 12 -Color $(if ($Risk) { '#9F6B70' } else { '#55555C' })
+    $meta = New-AstraText -Text ($metaParts -join '  ·  ') -Size 12 -Color '#55555C'
     $meta.Margin = New-AstraThickness 12 1 0 0
     $meta.VerticalAlignment = 'Center'
     [void]$line.Children.Add($meta)
@@ -10056,7 +10055,7 @@ function New-AstraTweakRow {
     [void]$mid.Children.Add($desc)
     [void]$mid.Children.Add((New-AstraTweakAxisPanel $T.id))
     if ($Risk -and $T.danger) {
-        $dg = New-AstraText -Text ("Risco: " + $T.danger) -Size 12 -Color '#F87171' -Wrap
+        $dg = New-AstraText -Text ("Atenção: " + $T.danger) -Size 12 -Color '#A1A1AA' -Wrap
         $dg.Margin = New-AstraThickness 0 6 0 0
         [void]$mid.Children.Add($dg)
     }
@@ -10107,11 +10106,17 @@ function Update-AstraRowVisual {
     param([string]$Id)
     $it = $Script:TweakItems[$Id]
     if ($Script:Pending.ContainsKey($Id)) {
-        $it.Row.BorderBrush = New-AstraBrush $(if ($it.Risk) { '#F87171' } else { '#8A8A93' })
+        $it.Row.BorderBrush = New-AstraBrush '#8A8A93'
         $it.State.Text = if ($Script:Pending[$Id]) { '•  será ligada' } else { '•  será desligada' }
+        $it.State.Foreground = New-AstraBrush '#F4F4F5'
     } else {
         $it.Row.BorderBrush = New-AstraBrush $it.Border
-        $it.State.Text = ''
+        if ([bool]($Script:LastStatus -and $Script:LastStatus[$Id])) {
+            $it.State.Text = '●  ativo'
+            $it.State.Foreground = New-AstraBrush '#4ADE80'
+        } else {
+            $it.State.Text = ''
+        }
     }
 }
 
@@ -13452,15 +13457,24 @@ function New-AstraTweakAxisPanel {
     param([string]$Id)
     $a = Get-AstraTweakAxes $Id
     $wp = New-Object System.Windows.Controls.WrapPanel
-    $wp.Margin = New-AstraThickness 0 6 0 0
-    $p = switch ($a.Perf) { 3 { @('Desempenho: ganho alto', '#4ADE80') } 2 { @('Desempenho: ganho médio', '#4ADE80') } 1 { @('Desempenho: ganho pequeno', '#A3E635') } default { @('Desempenho: não muda', '#71717A') } }
-    $s = switch ($a.Sec) { -2 { @('Segurança: reduz muito', '#F87171') } -1 { @('Segurança: reduz', '#FB923C') } 1 { @('Segurança: melhora', '#4ADE80') } default { @('Segurança: não muda', '#71717A') } }
-    $e = switch ($a.Stab) { -1 { @('Estabilidade: pode dar problema em alguns PCs', '#FACC15') } 1 { @('Estabilidade: melhora', '#4ADE80') } default { @('Estabilidade: não muda', '#71717A') } }
-    $tips = @('Quanto essa opção costuma deixar o PC mais rápido ou leve.', 'Se a opção deixa o PC mais exposto a vírus e ataques.', 'Se a opção pode causar travamentos, erros ou incompatibilidades.')
-    $i = 0
-    foreach ($x in @($p, $s, $e)) {
+    # Mostra só os selos que mudam algo: menos poluição visual nos cards.
+    $badges = @()
+    if ($a.Perf -ne 0) {
+        $p = switch ($a.Perf) { 3 { @('Desempenho: ganho alto', '#4ADE80') } 2 { @('Desempenho: ganho médio', '#4ADE80') } default { @('Desempenho: ganho pequeno', '#A3E635') } }
+        $badges += , @($p[0], $p[1], 'Quanto essa opção costuma deixar o PC mais rápido ou leve.')
+    }
+    if ($a.Sec -ne 0) {
+        $s = switch ($a.Sec) { -2 { @('Segurança: reduz muito', '#FB923C') } -1 { @('Segurança: reduz', '#FBBF24') } 1 { @('Segurança: melhora', '#4ADE80') } }
+        $badges += , @($s[0], $s[1], 'Se a opção deixa o PC mais exposto a vírus e ataques.')
+    }
+    if ($a.Stab -ne 0) {
+        $e = switch ($a.Stab) { -1 { @('Estabilidade: pode dar problema em alguns PCs', '#FACC15') } 1 { @('Estabilidade: melhora', '#4ADE80') } }
+        $badges += , @($e[0], $e[1], 'Se a opção pode causar travamentos, erros ou incompatibilidades.')
+    }
+    $wp.Margin = if ($badges.Count) { New-AstraThickness 0 6 0 0 } else { New-AstraThickness 0 0 0 0 }
+    foreach ($x in $badges) {
         $b = New-AstraBadge -Text $x[0] -Hex $x[1]
-        $b.ToolTip = $tips[$i]; $i++
+        $b.ToolTip = $x[2]
         [void]$wp.Children.Add($b)
     }
     return $wp

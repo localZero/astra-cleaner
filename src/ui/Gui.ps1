@@ -531,13 +531,12 @@ function New-AstraAlertBadge {
 
 function New-AstraTweakRow {
     param($T, [switch]$Risk)
-    $tone = if ($Risk) { 'risk' } else { 'normal' }
+    $tone = 'normal'
     $row = New-AstraRow -Tone $tone
     $row.Cursor = [System.Windows.Input.Cursors]::Hand
-    $cols = if ($Risk) { @('auto', '1', 'auto') } else { @('1', 'auto') }
+    $cols = @('1', 'auto')
     $g = New-AstraGrid $cols
     $col = 0
-    if ($Risk) { [void]$g.Children.Add((New-AstraAlertBadge 24)); $col = 1 }
     $mid = New-Object System.Windows.Controls.StackPanel
     [System.Windows.Controls.Grid]::SetColumn($mid, $col)
     $line = New-Object System.Windows.Controls.WrapPanel
@@ -545,7 +544,7 @@ function New-AstraTweakRow {
     $metaParts = @("impacto $($T.impact.ToLower())")
     if ($T.risk -ne 'Baixo') { $metaParts += "risco $($T.risk.ToLower())" }
     if ($T.reboot) { $metaParts += 'requer reinício' }
-    $meta = New-AstraText -Text ($metaParts -join '  ·  ') -Size 12 -Color $(if ($Risk) { '#9F6B70' } else { '#55555C' })
+    $meta = New-AstraText -Text ($metaParts -join '  ·  ') -Size 12 -Color '#55555C'
     $meta.Margin = New-AstraThickness 12 1 0 0
     $meta.VerticalAlignment = 'Center'
     [void]$line.Children.Add($meta)
@@ -564,7 +563,7 @@ function New-AstraTweakRow {
     [void]$mid.Children.Add($desc)
     [void]$mid.Children.Add((New-AstraTweakAxisPanel $T.id))
     if ($Risk -and $T.danger) {
-        $dg = New-AstraText -Text ("Risco: " + $T.danger) -Size 12 -Color '#F87171' -Wrap
+        $dg = New-AstraText -Text ("Atenção: " + $T.danger) -Size 12 -Color '#A1A1AA' -Wrap
         $dg.Margin = New-AstraThickness 0 6 0 0
         [void]$mid.Children.Add($dg)
     }
@@ -615,11 +614,17 @@ function Update-AstraRowVisual {
     param([string]$Id)
     $it = $Script:TweakItems[$Id]
     if ($Script:Pending.ContainsKey($Id)) {
-        $it.Row.BorderBrush = New-AstraBrush $(if ($it.Risk) { '#F87171' } else { '#8A8A93' })
+        $it.Row.BorderBrush = New-AstraBrush '#8A8A93'
         $it.State.Text = if ($Script:Pending[$Id]) { '•  será ligada' } else { '•  será desligada' }
+        $it.State.Foreground = New-AstraBrush '#F4F4F5'
     } else {
         $it.Row.BorderBrush = New-AstraBrush $it.Border
-        $it.State.Text = ''
+        if ([bool]($Script:LastStatus -and $Script:LastStatus[$Id])) {
+            $it.State.Text = '●  ativo'
+            $it.State.Foreground = New-AstraBrush '#4ADE80'
+        } else {
+            $it.State.Text = ''
+        }
     }
 }
 
