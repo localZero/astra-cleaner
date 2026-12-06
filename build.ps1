@@ -14,7 +14,7 @@ Add-Text "'@"
 Add-Text "`$AstraXaml = @'"
 Add-Text (Get-Content (Join-Path $root 'src\ui\MainWindow.xaml') -Raw -Encoding UTF8).TrimEnd()
 Add-Text "'@"
-foreach ($f in 'src\core\Logging.ps1', 'src\core\Registry.ps1', 'src\core\System.ps1', 'src\core\Tweaks.ps1', 'src\core\Cleanup.ps1', 'src\core\Diagnostics.ps1', 'src\core\Startup.ps1', 'src\core\Tools.ps1', 'src\core\Events.ps1', 'src\core\Autoruns.ps1', 'src\core\Apps.ps1', 'src\core\Bench.ps1', 'src\core\Downloads.ps1', 'src\core\Maint.ps1', 'src\core\Extra.ps1', 'src\core\Game.ps1', 'src\core\Game2.ps1', 'src\core\Game3.ps1', 'src\ui\Gui.ps1', 'src\ui\GuiV10.ps1', 'src\ui\GuiV11.ps1', 'src\ui\GuiV12.ps1', 'src\ui\GuiV15.ps1', 'src\ui\GuiV16.ps1', 'src\Main.ps1') { Add-File $f }
+foreach ($f in 'src\core\Logging.ps1', 'src\core\Registry.ps1', 'src\core\System.ps1', 'src\core\Tweaks.ps1', 'src\core\Cleanup.ps1', 'src\core\Diagnostics.ps1', 'src\core\Startup.ps1', 'src\core\Tools.ps1', 'src\core\Events.ps1', 'src\core\Autoruns.ps1', 'src\core\Apps.ps1', 'src\core\Bench.ps1', 'src\core\Downloads.ps1', 'src\core\Maint.ps1', 'src\core\Extra.ps1', 'src\core\Game.ps1', 'src\core\Game2.ps1', 'src\core\Game3.ps1', 'src\core\Fixs.ps1', 'src\ui\Gui.ps1', 'src\ui\GuiV10.ps1', 'src\ui\GuiV11.ps1', 'src\ui\GuiV12.ps1', 'src\ui\GuiV15.ps1', 'src\ui\GuiV16.ps1', 'src\ui\GuiFixs.ps1', 'src\Main.ps1') { Add-File $f }
 
 $out = Join-Path $root 'dist\AstraCleaner.ps1'
 New-Item -ItemType Directory -Force -Path (Split-Path $out) | Out-Null

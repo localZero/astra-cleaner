@@ -365,6 +365,7 @@
             <TextBlock Text="ACOMPANHAR E CONSERTAR" Style="{StaticResource NavGroup}"/>
             <RadioButton Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9F9;" Content="O que está pesando"/>
             <RadioButton Name="NavTools" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Ferramentas"/>
+            <RadioButton Name="NavFixs" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="FIXS"/>
             <RadioButton Name="NavHistory" Style="{StaticResource Nav}" Tag="&#xE81C;" Content="Desfazer mudanças"/>
             <TextBlock Text="AVANÇADO" Style="{StaticResource NavGroup}"/>
             <RadioButton Name="NavCompat" Style="{StaticResource Nav}" Tag="&#xE72E;" Content="Compatibilidade"/>
@@ -982,6 +983,11 @@
         <!-- ========== FERRAMENTAS ========== -->
         <ScrollViewer Name="PageTools" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
           <StackPanel Name="ToolsPanel" Margin="32,6,28,14"/>
+        </ScrollViewer>
+
+        <!-- ========== FIXS ========== -->
+        <ScrollViewer Name="PageFixs" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <StackPanel Name="FixsPanel" Margin="32,6,28,14"/>
         </ScrollViewer>
 
         <!-- ========== COMPATIBILIDADE ========== -->

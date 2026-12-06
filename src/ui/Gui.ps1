@@ -278,6 +278,7 @@ function Show-AstraPage {
         Monitor   = @('PageMonitor', 'O que está pesando', 'Veja ao vivo o que está usando processador, memória e disco, e feche o que estiver atrapalhando', 'ProcPanel')
         Startup   = @('PageStartup', 'Programas ao ligar', 'Escolha o que abre sozinho quando o Windows liga. Menos coisas = PC pronto mais rápido.', 'StartupPanel')
         Tools     = @('PageTools', 'Ferramentas', 'Consertos de 1 clique e testes, separados por assunto', 'ToolsPanel')
+        Fixs      = @('PageFixs', 'FIXS', 'Consertos prontos para jogos que precisam de peças do Windows. Começando pelo Minecraft Bedrock.', 'FixsPanel')
         Compat    = @('PageCompat', 'Compatibilidade', 'O que o anti-cheat do Valorant, LoL e FACEIT pode exigir, item por item, e como deixar cada um certo', 'CompatPanel')
         History   = @('PageHistory', 'Desfazer mudanças', 'Tudo o que o Astra mudou no seu PC. Clique em Desfazer e volta exatamente como era antes.', 'HistoryPanel')
         Risk      = @('PageRisk', 'Avançado (cuidado)', 'Opções que trocam segurança ou recursos do Windows por desempenho. Leia o aviso de cada uma antes.', 'RiskPanel')
@@ -305,6 +306,7 @@ function Show-AstraPage {
     $Script:Sync.ProcOn = ($Page -eq 'Monitor')
     if ($Page -eq 'Monitor') { Start-AstraProcMonitor; $Script:ProcSeen = $null }
     if ($Page -eq 'Compat' -and -not $Script:CompatLoading -and -not $Script:Job) { Start-AstraCompatCheck }
+    if ($Page -eq 'Fixs' -and -not $Script:FixsData -and -not $Script:FixsLoading -and -not $Script:Job) { Start-AstraBedrockCheck }
     if ($Page -eq 'Game' -and -not $Script:GameData -and -not $Script:GameLoading -and -not $Script:Job) { Start-AstraGameCheck }
     if ($Page -eq 'Downloads') {
         Build-AstraDlFilters
@@ -2654,6 +2656,7 @@ function Start-AstraGui {
     Initialize-AstraV12
     Initialize-AstraV15
     Initialize-AstraV16
+    Initialize-AstraFixs
 
     # Janela
     $Script:UI['BtnMin'].Add_Click({ $Script:Window.WindowState = 'Minimized' })
