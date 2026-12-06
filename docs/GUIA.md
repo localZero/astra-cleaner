@@ -208,7 +208,7 @@ Desde a versão 1.21.120 o Bedrock no PC usa o formato GDK (pasta `C:\XboxGames`
 
 O botão **Consertar tudo** cria um ponto de restauração e conserta tudo de uma vez. Cada item também tem o próprio botão **Consertar**.
 
-**Se ainda não funcionar:** fazer backup dos mundos (vai para `Documentos\Astra - Backup Minecraft`), limpar o cache da Store (`wsreset`), registrar de novo os apps da Xbox e da Store e reinstalar o Gaming Services.
+**Se ainda não funcionar:** fazer backup dos mundos (vai para `Documentos\Astra - Backup Minecraft`), limpar o cache da Store (`wsreset`), registrar de novo os apps da Xbox e da Store e reparar o Gaming Services com a **Gaming Services Repair Tool** oficial da Xbox (baixada de `aka.ms/GamingRepairTool`, sem precisar da Microsoft Store, com a assinatura conferida).
 
 ## 13. Desfazer mudanças
 

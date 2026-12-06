@@ -12,7 +12,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   - **Componentes:** Microsoft GameInput (destrava o "Instalando dependências" e o "Another installation is in progress"), Visual C++ 2015-2022 x64/x86 e VCLibs, baixados da Microsoft com a assinatura conferida.
   - **Serviços:** Gaming Services, Xbox Live (login, saves e rede), conta Microsoft, instalação e licenças da Store, Windows Update, BITS, Otimização de Entrega, Firewall e horário. Desativados voltam ao padrão do Windows; se o ajuste Extremo "Serviços do Xbox" estiver aplicado, ele é desfeito.
   - **Bloqueios:** políticas que bloqueiam a Store, o Windows Update ou a conta Microsoft; endereços da Xbox/Minecraft/Store no arquivo `hosts`; relógio fora do horário. Tudo com backup em `%ProgramData%\AstraCleaner\backups`.
-  - **Ferramentas:** backup dos mundos para Documentos, limpar o cache da Store (`wsreset`), registrar de novo os apps da Xbox e da Store e reinstalar o Gaming Services.
+  - **Gaming Services sem a Store:** instalado e reparado pela **Gaming Services Repair Tool** oficial da Xbox (`aka.ms/GamingRepairTool`), com a assinatura da Microsoft conferida antes de rodar.
+  - **Ferramentas:** backup dos mundos para Documentos, limpar o cache da Store (`wsreset`), registrar de novo os apps da Xbox e da Store e rodar a ferramenta oficial de reparo do Gaming Services.
 
 ## [1.7.1]
 

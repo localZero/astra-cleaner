@@ -8850,7 +8850,7 @@ function Get-AstraBedrockPackages {
     return @(
         @{ Name = 'Microsoft.WindowsStore'; Title = 'Microsoft Store'; StoreId = ''; Need = 'req'; What = 'Baixa, atualiza e confere a licença do Minecraft.' }
         @{ Name = 'Microsoft.DesktopAppInstaller'; Title = 'Instalador de Aplicativos (winget)'; StoreId = '9NBLGGH4NNS1'; Need = 'req'; What = 'Usado pelo Astra para instalar o que estiver faltando.' }
-        @{ Name = 'Microsoft.GamingServices'; Title = 'Gaming Services'; StoreId = '9MWPM2CQNLHN'; Need = 'req'; What = 'Base de todo jogo da Microsoft no PC. Sem ele o Minecraft não instala, não atualiza ou dá "falta um componente necessário".' }
+        @{ Name = 'Microsoft.GamingServices'; Title = 'Gaming Services'; StoreId = '9MWPM2CQNLHN'; Need = 'req'; What = 'Base de todo jogo da Microsoft no PC. Sem ele o Minecraft não instala, não atualiza ou dá "falta um componente necessário". O Astra instala e repara com a ferramenta oficial da Xbox, sem precisar da Microsoft Store.' }
         @{ Name = 'Microsoft.XboxIdentityProvider'; Title = 'Xbox Identity Provider'; StoreId = '9WZDNCRD1HKW'; Need = 'req'; What = 'Faz o login da conta Microsoft/Xbox dentro do jogo (Realms, servidores, amigos e Marketplace).' }
         @{ Name = 'Microsoft.Xbox.TCUI'; Title = 'Xbox TCUI'; StoreId = '9NKNC0LD5NN6'; Need = 'rec'; What = 'Telas de perfil, amigos e convites da Xbox dentro do jogo.' }
         @{ Name = 'Microsoft.GamingApp'; Title = 'App Xbox'; StoreId = '9MV0B5HZVK9Z'; Need = 'opt'; What = 'Opcional: o Minecraft não depende do app Xbox, só do Gaming Services. Ele serve apenas como outro jeito de instalar o jogo.' }
@@ -9179,14 +9179,29 @@ function Reset-AstraStoreCache {
     Write-AstraLog '  Cache da Store limpo.' 'OK'
 }
 
-# Remove e reinstala o Gaming Services (o conserto que a própria Microsoft indica)
-function Reset-AstraGamingServices {
-    Write-AstraLog 'FIXS: removendo o Gaming Services para reinstalar...'
-    foreach ($svc in 'GamingServices', 'GamingServicesNet') { Stop-Service -Name $svc -Force -ErrorAction SilentlyContinue }
-    try { Get-AppxPackage -AllUsers -Name 'Microsoft.GamingServices' -ErrorAction Stop | Remove-AppxPackage -AllUsers -ErrorAction Stop }
-    catch { Write-AstraLog "  $($_.Exception.Message)" 'AVISO' }
-    Start-Sleep -Seconds 2
-    return (Install-AstraStoreApp -StoreId '9MWPM2CQNLHN' -Title 'Gaming Services')
+# Instala/repara o Gaming Services com a Gaming Services Repair Tool oficial da Xbox (não depende da Microsoft Store).
+# Link da página de suporte da Xbox: https://support.xbox.com/help/games-apps/troubleshooting/gaming-services-repair-tool
+function Invoke-AstraGamingRepairTool {
+    $dir = Get-AstraSecureDir -Name 'gamingrepair'
+    $file = Join-Path $dir 'GamingRepairTool.exe'
+    Write-AstraLog 'FIXS: baixando a Gaming Services Repair Tool oficial (aka.ms/GamingRepairTool)...'
+    try { Get-AstraFileFromWeb 'https://aka.ms/GamingRepairTool' $file }
+    catch {
+        Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+        try { Start-Process 'https://support.xbox.com/help/games-apps/troubleshooting/gaming-services-repair-tool' } catch { }
+        throw "não consegui baixar ($($_.Exception.Message)); abri a página oficial para baixar na mão"
+    }
+    $sig = Test-AstraSignature -Path $file -Signer 'Microsoft'
+    if (-not $sig.Ok) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue; throw "assinatura inválida ($($sig.Status), $($sig.Signer)): o arquivo foi apagado sem rodar" }
+    Write-AstraLog "  Assinatura válida de $($sig.Signer). Abrindo a ferramenta: ela roda numa janela preta e no final pergunta Y/N (é só a opinião sobre a ferramenta)." 'OK'
+    foreach ($svc in 'GamingServices', 'GamingServicesNet') { if ((Get-AstraServiceStartup -Name $svc) -eq 'Disabled') { Set-AstraBedrockService -Name $svc -Want 'Automatic' } }
+    $p = Start-Process -FilePath $file -WorkingDirectory $dir -PassThru
+    if (-not $p.WaitForExit(1800000)) { Write-AstraLog '  A ferramenta ainda está aberta; seguindo. Responda Y/N na janela dela para fechar.' 'AVISO' }
+    elseif ($p.ExitCode -ne 0) { Write-AstraLog "  A ferramenta terminou com código $($p.ExitCode)." 'AVISO' }
+    Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($svc in 'GamingServices', 'GamingServicesNet') { try { Start-Service -Name $svc -ErrorAction Stop } catch { } }
+    if (-not (Get-AstraBedrockAppx 'Microsoft.GamingServices')) { throw 'o Gaming Services ainda não aparece instalado. Reinicie o PC e rode de novo' }
+    Write-AstraLog '  Gaming Services instalado e reparado.' 'OK'
 }
 
 # Copia os mundos, packs e configurações para Documentos (antes de reinstalar ou mexer)
@@ -9259,9 +9274,11 @@ function Invoke-AstraBedrockFix {
     if ($ids -contains 'vc:x86') { & $run 'Visual C++ (x86)' { Install-AstraBedrockVc -Arch 'x86' } }
     if ($ids -contains 'vclibs') { & $run 'VCLibs' { Install-AstraBedrockVcLibs } }
     if ($ids -contains 'gameinput') { & $run 'Microsoft GameInput' { Install-AstraBedrockGameInput } }
-    # 5. Apps da Microsoft (Store primeiro, porque os outros vêm dela)
+    # 5. Gaming Services: sempre pela ferramenta oficial de reparo da Xbox, sem depender da Store
+    if ($ids -contains 'pkg:Microsoft.GamingServices' -or $ids -contains 'tool:gamingservices') { & $run 'Gaming Services (ferramenta oficial de reparo)' { Invoke-AstraGamingRepairTool } }
+    # 6. Outros apps da Microsoft (Store primeiro, porque os outros vêm dela)
     foreach ($p in (Get-AstraBedrockPackages)) {
-        if ($p.Name -eq 'Microsoft.DesktopAppInstaller' -or $ids -notcontains "pkg:$($p.Name)") { continue }
+        if ($p.Name -in 'Microsoft.DesktopAppInstaller', 'Microsoft.GamingServices' -or $ids -notcontains "pkg:$($p.Name)") { continue }
         & $run $p.Title {
             $pk = Get-AstraBedrockAppx $p.Name
             if ($pk) {
@@ -9278,9 +9295,8 @@ function Invoke-AstraBedrockFix {
             if ($p.Name -eq 'Microsoft.GamingServices') { foreach ($svc in 'GamingServices', 'GamingServicesNet') { try { Start-Service -Name $svc -ErrorAction Stop } catch { } } }
         }
     }
-    # 6. Ferramentas
+    # 7. Ferramentas
     if ($ids -contains 'tool:backup') { & $run 'Backup dos mundos' { $d = Backup-AstraBedrockWorlds; if ($d) { [void]$notes.Add("Backup salvo em $d") } else { throw 'nenhum mundo encontrado' } } }
-    if ($ids -contains 'tool:gamingservices') { & $run 'Reinstalar o Gaming Services' { if (-not (Reset-AstraGamingServices)) { throw 'abri a Store para concluir' } } }
     if ($ids -contains 'tool:reregister') {
         & $run 'Registrar de novo os apps da Xbox e da Store' {
             foreach ($n in 'Microsoft.WindowsStore', 'Microsoft.StorePurchaseApp', 'Microsoft.DesktopAppInstaller', 'Microsoft.XboxIdentityProvider', 'Microsoft.Xbox.TCUI', 'Microsoft.4297127D64EC6') {
@@ -14452,7 +14468,7 @@ function Show-AstraFixs {
         @{ T = 'Fazer backup dos mundos'; S = 'Copia mundos, packs e configurações (versão nova e a antiga UWP) para Documentos\Astra - Backup Minecraft. Faça antes de reinstalar o jogo.'; G = 0xE8C8; Id = 'tool:backup'; C = 'Copia as pastas do Minecraft Bedrock para Documentos\Astra - Backup Minecraft. Nada é apagado.' }
         @{ T = 'Limpar o cache da Microsoft Store'; S = 'O wsreset da Microsoft. Resolve download parado, "Tente novamente" e erros 0x80... na Store.'; G = 0xE719; Id = 'tool:wsreset'; C = 'Roda o wsreset (limpa o cache da Store). A Store pode abrir sozinha no final; é normal.' }
         @{ T = 'Registrar de novo os apps da Xbox e da Store'; S = 'Conserta Store, Xbox Identity Provider e Launcher que abrem e fecham ou não aceitam login.'; G = 0xE72C; Id = 'tool:reregister'; C = 'Registra de novo os apps da Store e da Xbox instalados. Não apaga dados nem desinstala nada.' }
-        @{ T = 'Reinstalar o Gaming Services'; S = 'O conserto que a Microsoft indica para "falta um componente necessário", "Instalando dependências" travado e erro 0x80073CFC.'; G = 0xE7FC; Id = 'tool:gamingservices'; C = 'Remove o Gaming Services e instala de novo pela Microsoft Store. Seus jogos e saves não são apagados. Reinicie o PC no final.' }
+        @{ T = 'Reparar o Gaming Services (ferramenta oficial)'; S = 'Baixa e roda a Gaming Services Repair Tool da Xbox (aka.ms/GamingRepairTool), sem precisar da Microsoft Store. Resolve "falta um componente necessário", "Instalando dependências" travado e erro 0x80073CFC.'; G = 0xE7FC; Id = 'tool:gamingservices'; C = 'Baixa a Gaming Services Repair Tool oficial da Microsoft, confere a assinatura digital e abre ela. Ela roda numa janela preta e no final pergunta Y/N (é só a sua opinião sobre a ferramenta). Seus jogos e saves não são apagados. Reinicie o PC no final.' }
     )
     foreach ($x in $tools) {
         $b = New-AstraFixButton -Text 'Executar' -Ids @($x.Id) -Title $x.T -Confirm $x.C
