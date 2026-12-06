@@ -204,16 +204,67 @@ function Get-AstraBedrockBackupDir {
     return $d
 }
 
+# Roda um comando como SYSTEM por uma tarefa agendada temporária. Alguns serviços
+# (Otimização de Entrega, Windows Update travado por "bloqueadores") recusam até o administrador.
+# O script fica na pasta protegida do Astra, onde só administradores escrevem.
+function Invoke-AstraAsSystem {
+    param([Parameter(Mandatory)][string]$Script, [int]$TimeoutSec = 90)
+    $dir = Get-AstraSecureDir -Name 'system'
+    $ps1 = Join-Path $dir 'run.ps1'
+    $log = Join-Path $dir 'out.txt'
+    Set-Content -LiteralPath $ps1 -Value $Script -Encoding UTF8
+    $name = 'AstraCleaner-Fix-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $act = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -NonInteractive -Command `"& '$ps1' *> '$log'`""
+    $pr = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    Register-ScheduledTask -TaskName $name -Action $act -Principal $pr -Force | Out-Null
+    try {
+        Start-ScheduledTask -TaskName $name
+        $t0 = Get-Date
+        do {
+            Start-Sleep -Milliseconds 500
+            $st = [string](Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue).State
+        } while (($st -eq 'Running' -or $st -eq 'Queued') -and ((Get-Date) - $t0).TotalSeconds -lt $TimeoutSec)
+    } finally {
+        Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
+    }
+    $out = if (Test-Path -LiteralPath $log) { (Get-Content -LiteralPath $log -Raw -ErrorAction SilentlyContinue) } else { '' }
+    Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+    return [string]$out
+}
+
 function Set-AstraBedrockService {
     param([string]$Name, [string]$Want)
-    try { Set-AstraServiceStartup -Name $Name -Startup $Want }
-    catch {
-        # Alguns serviços protegidos recusam o sc.exe; o registro funciona (vale depois de reiniciar)
-        $k = "HKLM\SYSTEM\CurrentControlSet\Services\$Name"
-        $start = switch ($Want) { 'Automatic' { 2 } 'AutomaticDelayed' { 2 } default { 3 } }
-        Set-AstraRegValue -Path $k -Name 'Start' -Type 'DWord' -Value $start
-        if ($Want -eq 'AutomaticDelayed') { Set-AstraRegValue -Path $k -Name 'DelayedAutostart' -Type 'DWord' -Value 1 }
-        Write-AstraLog "  ${Name}: ajustado pelo registro (vale depois de reiniciar)."
+    $map = @{ Automatic = 'auto'; AutomaticDelayed = 'delayed-auto'; Manual = 'demand' }
+    $start = switch ($Want) { 'Automatic' { 2 } 'AutomaticDelayed' { 2 } default { 3 } }
+    $done = $false
+    # 1) Do jeito normal
+    try { Set-AstraServiceStartup -Name $Name -Startup $Want; $done = $true } catch { }
+    # 2) Pelo registro (vale depois de reiniciar)
+    if (-not $done) {
+        try {
+            $k = "HKLM\SYSTEM\CurrentControlSet\Services\$Name"
+            Set-AstraRegValue -Path $k -Name 'Start' -Type 'DWord' -Value $start
+            if ($Want -eq 'AutomaticDelayed') { Set-AstraRegValue -Path $k -Name 'DelayedAutostart' -Type 'DWord' -Value 1 }
+            $done = ((Get-AstraServiceStartup -Name $Name) -ne 'Disabled')
+            if ($done) { Write-AstraLog "  ${Name}: ajustado pelo registro (vale depois de reiniciar)." }
+        } catch { }
+    }
+    # 3) Como SYSTEM (o Windows protege alguns serviços até do administrador)
+    if (-not $done) {
+        Write-AstraLog "  ${Name}: o Windows recusou para o administrador. Tentando como SYSTEM..."
+        $delay = if ($Want -eq 'AutomaticDelayed') { "reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Services\$Name' /v DelayedAutostart /t REG_DWORD /d 1 /f" } else { '' }
+        $out = Invoke-AstraAsSystem -Script @"
+`$ErrorActionPreference = 'Continue'
+sc.exe config $Name start= $($map[$Want])
+if (`$LASTEXITCODE -ne 0) { reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Services\$Name' /v Start /t REG_DWORD /d $start /f }
+$delay
+"@
+        $done = ((Get-AstraServiceStartup -Name $Name) -ne 'Disabled')
+        if (-not $done) {
+            $msg = (($out -split "`r?`n") | Where-Object { $_ -match '\w' } | Select-Object -Last 2) -join ' '
+            throw "O Windows não deixou ligar o serviço $Name, nem como SYSTEM ($msg). Algum programa travou as permissões dele (por exemplo o Windows Update Blocker ou o WUB: abra o programa e clique em Ativar/Enable). Depois clique em Consertar de novo."
+        }
+        Write-AstraLog "  ${Name}: ligado como SYSTEM." 'OK'
     }
     if ($Want -match '^Automatic') { try { Start-Service -Name $Name -ErrorAction Stop } catch { } }
 }
