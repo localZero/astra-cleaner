@@ -6,6 +6,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 ## [1.8.0]
 
 ### Adicionado
+- **Busca em todo o app.** Botão **Buscar** no topo (ou **Ctrl+K** / **Ctrl+F**) acha qualquer página, ajuste do Windows, ferramenta, conserto, aba de programas ou download pelo nome ou pelo que faz, sem precisar de acento. Setas escolhem, Enter abre e já leva até o item.
 - **Nova página FIXS** (menu Acompanhar e consertar): consertos prontos para jogos que dependem de peças do Windows.
 - **FIXS: Minecraft Bedrock.** Desde a 1.21.120 o Bedrock no PC é um jogo GDK (pasta `C:\XboxGames`) e precisa de várias peças da Microsoft. O Astra verifica e conserta, com 1 clique ou item por item:
   - **Apps:** Microsoft Store, Instalador de Aplicativos (winget), Gaming Services, Xbox Identity Provider e Xbox TCUI. Instala pelo winget o que falta (ou abre a página na Store) e registra de novo o que está danificado. O app Xbox e o Minecraft Launcher só aparecem como opcionais: o Minecraft não depende deles.

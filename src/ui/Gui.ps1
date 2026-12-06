@@ -2657,6 +2657,7 @@ function Start-AstraGui {
     Initialize-AstraV15
     Initialize-AstraV16
     Initialize-AstraFixs
+    Initialize-AstraSearch
 
     # Janela
     $Script:UI['BtnMin'].Add_Click({ $Script:Window.WindowState = 'Minimized' })

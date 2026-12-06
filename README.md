@@ -67,6 +67,9 @@ Cada ajuste mostra o que faz, o impacto, o risco e se precisa reiniciar. Nada fi
 4. No **Início**, siga os 3 passos de "Por onde começar".
 
 > [!TIP]
+> Não achou alguma coisa? Aperte **Ctrl+K** (ou clique em **Buscar** no topo) e digite o que quer fazer: `fps`, `limpar`, `minecraft`, `desinstalar`...
+
+> [!TIP]
 > Se o Windows bloquear o arquivo baixado: botão direito no `.zip` > **Propriedades** > marque **Desbloquear** > OK. Depois extraia.
 
 <details>

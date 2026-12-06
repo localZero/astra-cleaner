@@ -44,6 +44,9 @@ Tudo o que o Astra Cleaner faz, página por página.
 
 ## 2. Início
 
+> [!TIP]
+> **Busca:** em qualquer tela, aperte **Ctrl+K** ou clique em **Buscar** no topo e digite o que quer fazer. A busca acha páginas, ajustes, ferramentas, consertos e downloads, mesmo sem acento. Use as setas e o Enter para abrir.
+
 A tela inicial mostra:
 
 - **Nota do PC:** de 0 a 100. É a média entre os ajustes aplicados e os problemas encontrados. Passe o mouse para ver o detalhe.
