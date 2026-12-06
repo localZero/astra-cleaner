@@ -252,12 +252,54 @@ function Set-AstraBedrockService {
     # 3) Como SYSTEM (o Windows protege alguns serviços até do administrador)
     if (-not $done) {
         Write-AstraLog "  ${Name}: o Windows recusou para o administrador. Tentando como SYSTEM..."
-        $delay = if ($Want -eq 'AutomaticDelayed') { "reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Services\$Name' /v DelayedAutostart /t REG_DWORD /d 1 /f" } else { '' }
+        $delayed = if ($Want -eq 'AutomaticDelayed') { 1 } else { 0 }
+        # Como SYSTEM: assume a posse da chave do serviço, tira bloqueios (regras "negar"), grava o
+        # tipo de inicialização e devolve o dono e as permissões originais (menos os bloqueios).
         $out = Invoke-AstraAsSystem -Script @"
 `$ErrorActionPreference = 'Continue'
-sc.exe config $Name start= $($map[$Want])
-if (`$LASTEXITCODE -ne 0) { reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Services\$Name' /v Start /t REG_DWORD /d $start /f }
-$delay
+`$name = '$Name'; `$start = $start; `$delayed = $delayed; `$scMode = '$($map[$Want])'
+sc.exe config `$name start= `$scMode | Out-Null
+if (`$LASTEXITCODE -eq 0) { 'OK sc'; return }
+Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class AstraPriv {
+  [DllImport("advapi32.dll", SetLastError=true)] static extern bool OpenProcessToken(IntPtr h, int acc, out IntPtr tok);
+  [DllImport("advapi32.dll", SetLastError=true)] static extern bool LookupPrivilegeValue(string sys, string name, out long luid);
+  [DllImport("advapi32.dll", SetLastError=true)] static extern bool AdjustTokenPrivileges(IntPtr tok, bool all, ref TP st, int len, IntPtr p, IntPtr r);
+  [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+  [StructLayout(LayoutKind.Sequential, Pack=1)] struct TP { public int Count; public long Luid; public int Attr; }
+  public static bool Enable(string priv) {
+    IntPtr tok; if (!OpenProcessToken(GetCurrentProcess(), 0x28, out tok)) return false;
+    TP tp; tp.Count = 1; tp.Attr = 2; if (!LookupPrivilegeValue(null, priv, out tp.Luid)) return false;
+    return AdjustTokenPrivileges(tok, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero);
+  }
+}
+'@
+foreach (`$p in 'SeTakeOwnershipPrivilege', 'SeRestorePrivilege', 'SeBackupPrivilege') { [void][AstraPriv]::Enable(`$p) }
+`$path = "SYSTEM\CurrentControlSet\Services\`$name"
+`$admins = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-544')
+`$system = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-18')
+`$hk = [Microsoft.Win32.Registry]::LocalMachine
+`$k = `$hk.OpenSubKey(`$path, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]::ReadPermissions)
+`$orig = `$k.GetAccessControl('All'); `$k.Close()
+`$k = `$hk.OpenSubKey(`$path, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]::TakeOwnership)
+`$a = New-Object System.Security.AccessControl.RegistrySecurity; `$a.SetOwner(`$admins); `$k.SetAccessControl(`$a); `$k.Close()
+`$k = `$hk.OpenSubKey(`$path, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [System.Security.AccessControl.RegistryRights]::ChangePermissions)
+`$a = `$k.GetAccessControl('Access')
+foreach (`$r in @(`$a.GetAccessRules(`$true, `$false, [System.Security.Principal.SecurityIdentifier]))) { if (`$r.AccessControlType -eq 'Deny') { [void]`$a.RemoveAccessRuleSpecific(`$r) } }
+foreach (`$sid in `$system, `$admins) { `$a.AddAccessRule((New-Object System.Security.AccessControl.RegistryAccessRule(`$sid, 'FullControl', 'ContainerInherit', 'None', 'Allow'))) }
+`$k.SetAccessControl(`$a); `$k.Close()
+`$k = `$hk.OpenSubKey(`$path, `$true)
+`$k.SetValue('Start', `$start, 'DWord')
+if (`$delayed) { `$k.SetValue('DelayedAutostart', 1, 'DWord') }
+`$k.Close()
+'OK registro'
+# Devolve dono e permissões originais, sem as regras de bloqueio
+try {
+  foreach (`$r in @(`$orig.GetAccessRules(`$true, `$false, [System.Security.Principal.SecurityIdentifier]))) { if (`$r.AccessControlType -eq 'Deny') { [void]`$orig.RemoveAccessRuleSpecific(`$r) } }
+  `$k = `$hk.OpenSubKey(`$path, [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, ([System.Security.AccessControl.RegistryRights]::ChangePermissions -bor [System.Security.AccessControl.RegistryRights]::TakeOwnership))
+  `$k.SetAccessControl(`$orig); `$k.Close(); 'OK permissoes restauradas'
+} catch { "AVISO permissoes: `$(`$_.Exception.Message)" }
 "@
         $done = ((Get-AstraServiceStartup -Name $Name) -ne 'Disabled')
         if (-not $done) {
