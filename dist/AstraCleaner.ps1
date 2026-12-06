@@ -3284,13 +3284,14 @@ $AstraXaml = @'
             <TextBlock Text="PROGRAMAS" Style="{StaticResource NavGroup}"/>
             <RadioButton Name="NavPrograms" Style="{StaticResource Nav}" Tag="&#xE71D;"><DockPanel LastChildFill="True"><Border Name="BadgePrograms" DockPanel.Dock="Right" Visibility="Collapsed" CornerRadius="9" Background="#1E3A8A" Padding="7,1,7,2" Margin="6,0,6,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Border.RenderTransform><TextBlock Name="BadgeProgramsText" Text="" FontSize="11" FontWeight="Bold" Foreground="#DBEAFE"/></Border><TextBlock Text="Meus programas"/></DockPanel></RadioButton>
             <RadioButton Name="NavDownloads" Style="{StaticResource Nav}" Tag="&#xE896;"><DockPanel LastChildFill="True"><Border Name="BadgeDownloads" DockPanel.Dock="Right" Visibility="Collapsed" CornerRadius="9" Background="#1E3A8A" Padding="7,1,7,2" Margin="6,0,6,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Border.RenderTransform><TextBlock Name="BadgeDownloadsText" Text="" FontSize="11" FontWeight="Bold" Foreground="#DBEAFE"/></Border><TextBlock Text="Baixar programas"/></DockPanel></RadioButton>
-            <TextBlock Text="ACOMPANHAR E CONSERTAR" Style="{StaticResource NavGroup}"/>
-            <RadioButton Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9F9;" Content="O que está pesando"/>
+            <TextBlock Text="CONSERTAR" Style="{StaticResource NavGroup}"/>
             <RadioButton Name="NavTools" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Ferramentas"/>
-            <RadioButton Name="NavFixs" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="FIXS"/>
+            <RadioButton Name="NavFixs" Style="{StaticResource Nav}" Tag="&#xE713;" Content="FIXS (jogos)"/>
+            <RadioButton Name="NavCompat" Style="{StaticResource Nav}" Tag="&#xE72E;" Content="Compatibilidade"/>
+            <TextBlock Text="ACOMPANHAR" Style="{StaticResource NavGroup}"/>
+            <RadioButton Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9F9;" Content="O que está pesando"/>
             <RadioButton Name="NavHistory" Style="{StaticResource Nav}" Tag="&#xE81C;" Content="Desfazer mudanças"/>
             <TextBlock Text="AVANÇADO" Style="{StaticResource NavGroup}"/>
-            <RadioButton Name="NavCompat" Style="{StaticResource Nav}" Tag="&#xE72E;" Content="Compatibilidade"/>
             <RadioButton Name="NavRisk" Style="{StaticResource Nav}" Tag="&#xE7BA;" Foreground="#F87171" FontWeight="Bold">
               <TextBlock Text="Avançado (cuidado)" FontWeight="SemiBold" Foreground="#F87171"/>
             </RadioButton>
@@ -9685,20 +9686,20 @@ function Set-AstraPulse {
 function Show-AstraPage {
     param([string]$Page)
     $map = [ordered]@{
-        Dashboard = @('PageDashboard', 'Início', 'Como está o seu PC agora e por onde começar', '')
-        Diag      = @('PageDiag', 'Verificar problemas', 'O Astra olha o PC inteiro e lista o que está errado ou atrasando, do mais importante para o menos', 'DiagPanel')
-        Tweaks    = @('PageTweaks', 'Ajustes do Windows', 'Ligue o que quiser e clique em Aplicar. Cada ajuste explica o que faz, e tudo pode ser desfeito.', 'TweaksPanel')
-        Clean     = @('PageClean', 'Limpar espaço', 'Apaga arquivos temporários e caches que só ocupam lugar. Seus arquivos pessoais não são tocados.', 'CleanGrid')
-        Programs  = @('PagePrograms', 'Meus programas', 'Atualize, instale ou remova programas, e tire os apps que vêm de fábrica com o Windows', 'ProgPanel')
-        Downloads = @('PageDownloads', 'Baixar programas', 'Drivers, componentes, jogos e programas baixados direto do site oficial, com verificação de assinatura', 'DlPanel')
-        Game      = @('PageGame', 'Jogos: FPS e lag', 'O que realmente muda o FPS e o input lag no seu PC. Comece pelo botão verde lá em cima.', 'GamePanel')
-        Monitor   = @('PageMonitor', 'O que está pesando', 'Veja ao vivo o que está usando processador, memória e disco, e feche o que estiver atrapalhando', 'ProcPanel')
-        Startup   = @('PageStartup', 'Programas ao ligar', 'Escolha o que abre sozinho quando o Windows liga. Menos coisas = PC pronto mais rápido.', 'StartupPanel')
-        Tools     = @('PageTools', 'Ferramentas', 'Consertos de 1 clique e testes, separados por assunto', 'ToolsPanel')
-        Fixs      = @('PageFixs', 'FIXS', 'Consertos prontos para jogos que precisam de peças do Windows. Começando pelo Minecraft Bedrock.', 'FixsPanel')
-        Compat    = @('PageCompat', 'Compatibilidade', 'O que o anti-cheat do Valorant, LoL e FACEIT pode exigir, item por item, e como deixar cada um certo', 'CompatPanel')
-        History   = @('PageHistory', 'Desfazer mudanças', 'Tudo o que o Astra mudou no seu PC. Clique em Desfazer e volta exatamente como era antes.', 'HistoryPanel')
-        Risk      = @('PageRisk', 'Avançado (cuidado)', 'Opções que trocam segurança ou recursos do Windows por desempenho. Leia o aviso de cada uma antes.', 'RiskPanel')
+        Dashboard = @('PageDashboard', 'Início', 'Resumo do PC e por onde começar', '')
+        Diag      = @('PageDiag', 'Verificar problemas', 'O que está errado ou atrasando, por ordem de importância', 'DiagPanel')
+        Tweaks    = @('PageTweaks', 'Ajustes do Windows', 'Ligue o que quiser e clique em Aplicar. Tudo tem desfazer.', 'TweaksPanel')
+        Clean     = @('PageClean', 'Limpar espaço', 'Apaga temporários e caches. Nada pessoal é tocado.', 'CleanGrid')
+        Programs  = @('PagePrograms', 'Meus programas', 'Atualizar, instalar, desinstalar e tirar apps de fábrica', 'ProgPanel')
+        Downloads = @('PageDownloads', 'Baixar programas', 'Direto da fonte oficial, com a assinatura conferida', 'DlPanel')
+        Game      = @('PageGame', 'Jogos: FPS e lag', 'Mais FPS e menos lag. Comece pelo botão verde.', 'GamePanel')
+        Monitor   = @('PageMonitor', 'O que está pesando', 'O que usa processador, memória e disco agora', 'ProcPanel')
+        Startup   = @('PageStartup', 'Programas ao ligar', 'O que abre junto com o Windows. Menos = liga mais rápido.', 'StartupPanel')
+        Tools     = @('PageTools', 'Ferramentas', 'Consertos de 1 clique e testes, por assunto', 'ToolsPanel')
+        Fixs      = @('PageFixs', 'FIXS', 'Conserta jogos que não abrem. A começar pelo Minecraft Bedrock.', 'FixsPanel')
+        Compat    = @('PageCompat', 'Compatibilidade', 'Anti-cheat, TPM, Secure Boot e Windows 11, item por item', 'CompatPanel')
+        History   = @('PageHistory', 'Desfazer mudanças', 'Desfaça qualquer mudança e volte como era', 'HistoryPanel')
+        Risk      = @('PageRisk', 'Avançado (cuidado)', 'Trocam segurança por desempenho. Leia os avisos.', 'RiskPanel')
     }
     $changed = $Script:CurrentPage -ne $Page
     $Script:CurrentPage = $Page
