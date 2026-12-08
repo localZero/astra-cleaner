@@ -34,6 +34,65 @@
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
+    <!-- Dicas de ajuda no tema escuro (vale pra todas) -->
+    <Style TargetType="ToolTip">
+      <Setter Property="Foreground" Value="#ECECEE"/>
+      <Setter Property="Background" Value="#1C1C1F"/>
+      <Setter Property="BorderBrush" Value="#333339"/>
+      <Setter Property="HasDropShadow" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToolTip">
+            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="11,7" MaxWidth="340">
+              <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="12" TextWrapping="Wrap"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Barra de rolagem fina e discreta (vale pra todas) -->
+    <Style x:Key="AstraScrollThumb" TargetType="Thumb">
+      <Setter Property="OverridesDefaultStyle" Value="True"/>
+      <Setter Property="IsTabStop" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Thumb">
+            <Border x:Name="tb" CornerRadius="4" Background="#3A3A41"/>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="tb" Property="Background" Value="#55555C"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Width" Value="9"/>
+      <Setter Property="MinWidth" Value="9"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Grid Background="Transparent">
+              <Track x:Name="PART_Track" IsDirectionReversed="True">
+                <Track.Thumb><Thumb Style="{StaticResource AstraScrollThumb}" Margin="2,2"/></Track.Thumb>
+                <Track.IncreaseRepeatButton><RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Opacity="0" Focusable="False" IsTabStop="False"/></Track.IncreaseRepeatButton>
+                <Track.DecreaseRepeatButton><RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Opacity="0" Focusable="False" IsTabStop="False"/></Track.DecreaseRepeatButton>
+              </Track>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width" Value="Auto"/>
+                <Setter Property="Height" Value="9"/>
+                <Setter Property="MinHeight" Value="9"/>
+                <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- Botões -->
     <Style x:Key="BaseButton" TargetType="Button">
       <Setter Property="Foreground" Value="White"/>
@@ -62,6 +121,10 @@
                 <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.220"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.220"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="root" Property="Opacity" Value="0.35"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="bd" Property="BorderBrush" Value="#6AA3FF"/>
+                <Setter TargetName="bd" Property="BorderThickness" Value="2"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -701,6 +764,7 @@
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
@@ -729,13 +793,20 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
               <TextBlock Text="Ordenar:" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
               <Button Name="BtnSortDefault" Style="{StaticResource ChipOn}" Content="Padrão"/>
-              <Button Name="BtnSortPerf" Style="{StaticResource Chip}" Content="Mais desempenho" Margin="0"/>
+              <Button Name="BtnSortPerf" Style="{StaticResource Chip}" Content="Mais desempenho"/>
+              <Button Name="BtnDensity" Style="{StaticResource Chip}" Content="Compacto" Margin="10,0,0,0" ToolTip="Deixa os cards mais baixos para caber mais na tela"/>
             </StackPanel>
           </Grid>
-          <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+          <Border Grid.Row="2" CornerRadius="10" Background="#141416" BorderBrush="#202023" BorderThickness="1" Padding="14,8" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE9D2;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center" Margin="0,0,10,0"/>
+              <TextBlock Name="TweakSummary" Text="" Foreground="#B4B4BB" FontSize="12" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Border>
+          <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
             <StackPanel Name="TweaksPanel" Margin="0,0,8,8"/>
           </ScrollViewer>
-          <Border Grid.Row="3" CornerRadius="16" Background="#131315" BorderBrush="#252528" BorderThickness="1" Padding="18,12" Margin="0,8,0,14">
+          <Border Grid.Row="4" CornerRadius="16" Background="#131315" BorderBrush="#252528" BorderThickness="1" Padding="18,12" Margin="0,8,0,14">
             <DockPanel LastChildFill="False">
               <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
                 <TextBlock Name="SelCount" Text="Nenhuma alteração" FontWeight="SemiBold" FontSize="14"/>
