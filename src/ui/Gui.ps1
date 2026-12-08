@@ -529,32 +529,54 @@ function New-AstraAlertBadge {
     return $b
 }
 
+# Selo pequeno (pílula) para o card de otimização: fundo levemente tingido + texto colorido.
+function New-AstraMetaPill {
+    param([string]$Text, [string]$Fg, [string]$Bg = '#1A1A1D')
+    $b = New-Object System.Windows.Controls.Border
+    $b.CornerRadius = New-Object System.Windows.CornerRadius(6)
+    $b.Padding = New-AstraThickness 8 2 8 3
+    $b.Margin = New-AstraThickness 8 0 0 0
+    $b.VerticalAlignment = 'Center'
+    $b.Background = New-AstraBrush $Bg
+    $t = New-AstraText -Text $Text -Size 11 -Bold -Color $Fg
+    $b.Child = $t
+    return @{ Border = $b; Text = $t }
+}
+
 function New-AstraTweakRow {
     param($T, [switch]$Risk)
     $tone = 'normal'
     $row = New-AstraRow -Tone $tone
     $row.Cursor = [System.Windows.Input.Cursors]::Hand
-    $cols = @('1', 'auto')
-    $g = New-AstraGrid $cols
-    $col = 0
+
+    # Barra de destaque à esquerda: verde = ativo, âmbar = vai mudar, invisível = normal.
+    $outer = New-AstraGrid @('auto', '1')
+    $accent = New-Object System.Windows.Controls.Border
+    $accent.Width = 3
+    $accent.CornerRadius = New-Object System.Windows.CornerRadius(2)
+    $accent.Margin = New-AstraThickness 0 0 14 0
+    $accent.VerticalAlignment = 'Stretch'
+    $accent.Background = New-AstraBrush '#00000000'
+    [System.Windows.Controls.Grid]::SetColumn($accent, 0)
+    [void]$outer.Children.Add($accent)
+
+    $g = New-AstraGrid @('1', 'auto')
+    [System.Windows.Controls.Grid]::SetColumn($g, 1)
     $mid = New-Object System.Windows.Controls.StackPanel
-    [System.Windows.Controls.Grid]::SetColumn($mid, $col)
+    [System.Windows.Controls.Grid]::SetColumn($mid, 0)
     $line = New-Object System.Windows.Controls.WrapPanel
-    [void]$line.Children.Add((New-AstraText -Text $T.name -Size 14 -Bold))
-    $metaParts = @("impacto $($T.impact.ToLower())")
-    if ($T.risk -ne 'Baixo') { $metaParts += "risco $($T.risk.ToLower())" }
-    if ($T.reboot) { $metaParts += 'requer reinício' }
-    $meta = New-AstraText -Text ($metaParts -join '  ·  ') -Size 12 -Color '#55555C'
-    $meta.Margin = New-AstraThickness 12 1 0 0
-    $meta.VerticalAlignment = 'Center'
-    [void]$line.Children.Add($meta)
-    $state = New-AstraText -Text '' -Size 12 -Bold -Color '#F4F4F5'
-    $state.Margin = New-AstraThickness 12 1 0 0
-    $state.VerticalAlignment = 'Center'
-    [void]$line.Children.Add($state)
+    $nm = New-AstraText -Text $T.name -Size 14 -Bold
+    $nm.VerticalAlignment = 'Center'
+    [void]$line.Children.Add($nm)
+    if ($T.risk -ne 'Baixo') { [void]$line.Children.Add((New-AstraMetaPill -Text "Risco $($T.risk.ToLower())" -Fg '#FBBF24').Border) }
+    if ($T.reboot) { [void]$line.Children.Add((New-AstraMetaPill -Text 'Requer reinício' -Fg '#93C5FD').Border) }
+    # Pílula de estado (Ativo / Será ligada / Será desligada)
+    $pill = New-AstraMetaPill -Text '' -Fg '#4ADE80' -Bg '#13251A'
+    $pill.Border.Visibility = 'Collapsed'
+    [void]$line.Children.Add($pill.Border)
     [void]$mid.Children.Add($line)
     $desc = New-AstraText -Text $T.description -Size 12 -Color '#8A8A93' -Wrap
-    $desc.Margin = New-AstraThickness 0 3 0 0
+    $desc.Margin = New-AstraThickness 0 4 0 0
     if (-not $Risk) {
         $desc.MaxHeight = 36
         $desc.TextTrimming = 'WordEllipsis'
@@ -572,12 +594,13 @@ function New-AstraTweakRow {
     $tg = New-AstraToggle
     $tg.Tag = $T.id
     $tg.Add_Click({ param($s, $e) Set-AstraPendingFromToggle $s })
-    [System.Windows.Controls.Grid]::SetColumn($tg, $col + 1)
+    [System.Windows.Controls.Grid]::SetColumn($tg, 1)
     [void]$g.Children.Add($tg)
-    $row.Child = $g
+    [void]$outer.Children.Add($g)
+    $row.Child = $outer
     $row.Tag = $tg
     $row.Add_MouseLeftButtonUp({ param($s, $e) if (-not $s.Tag.IsEnabled) { return }; $s.Tag.IsChecked = -not [bool]$s.Tag.IsChecked; Set-AstraPendingFromToggle $s.Tag })
-    $Script:TweakItems[$T.id] = @{ Row = $row; Toggle = $tg; State = $state; Tweak = $T; Risk = [bool]$Risk; Border = (Get-AstraTone $tone).Border; Search = ("$($T.name) $($T.description) $($T.category)").ToLowerInvariant() }
+    $Script:TweakItems[$T.id] = @{ Row = $row; Toggle = $tg; State = @{ Pill = $pill.Border; Text = $pill.Text; Accent = $accent }; Tweak = $T; Risk = [bool]$Risk; Border = (Get-AstraTone $tone).Border; Search = ("$($T.name) $($T.description) $($T.category)").ToLowerInvariant() }
     return $row
 }
 
@@ -613,18 +636,25 @@ function Build-AstraTweakList {
 function Update-AstraRowVisual {
     param([string]$Id)
     $it = $Script:TweakItems[$Id]
+    $st = $it.State
     if ($Script:Pending.ContainsKey($Id)) {
         $it.Row.BorderBrush = New-AstraBrush '#8A8A93'
-        $it.State.Text = if ($Script:Pending[$Id]) { '•  será ligada' } else { '•  será desligada' }
-        $it.State.Foreground = New-AstraBrush '#F4F4F5'
+        $st.Accent.Background = New-AstraBrush '#FBBF24'
+        $st.Pill.Background = New-AstraBrush '#2A2411'
+        $st.Pill.Visibility = 'Visible'
+        $st.Text.Text = if ($Script:Pending[$Id]) { 'Será ligada' } else { 'Será desligada' }
+        $st.Text.Foreground = New-AstraBrush '#FBBF24'
+    } elseif ([bool]($Script:LastStatus -and $Script:LastStatus[$Id])) {
+        $it.Row.BorderBrush = New-AstraBrush '#24352A'
+        $st.Accent.Background = New-AstraBrush '#4ADE80'
+        $st.Pill.Background = New-AstraBrush '#13251A'
+        $st.Pill.Visibility = 'Visible'
+        $st.Text.Text = 'Ativo'
+        $st.Text.Foreground = New-AstraBrush '#4ADE80'
     } else {
         $it.Row.BorderBrush = New-AstraBrush $it.Border
-        if ([bool]($Script:LastStatus -and $Script:LastStatus[$Id])) {
-            $it.State.Text = '●  ativo'
-            $it.State.Foreground = New-AstraBrush '#4ADE80'
-        } else {
-            $it.State.Text = ''
-        }
+        $st.Accent.Background = New-AstraBrush '#00000000'
+        $st.Pill.Visibility = 'Collapsed'
     }
 }
 
