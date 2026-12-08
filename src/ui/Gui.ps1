@@ -626,11 +626,61 @@ function Build-AstraTweakList {
         $Script:Sections.Add(@{ Header = $header; List = $list; Count = $hc; Ids = @($items | ForEach-Object { $_.id }) })
         foreach ($t in $items) { [void]$list.Children.Add((New-AstraTweakRow $t)) }
     }
+    # Lista plana (modo "Mais desempenho"): os cards ficam aqui, ordenados pelo ganho, com os títulos de categoria escondidos.
+    $fh = New-Object System.Windows.Controls.DockPanel
+    $fh.Margin = New-AstraThickness 4 4 4 8
+    $fh.Visibility = 'Collapsed'
+    $fc = New-AstraText -Text '' -Size 12 -Color '#55555C'
+    $fc.VerticalAlignment = 'Center'
+    [System.Windows.Controls.DockPanel]::SetDock($fc, 'Right')
+    [void]$fh.Children.Add($fc)
+    [void]$fh.Children.Add((New-AstraText -Text 'Do que mais acelera para o que menos acelera' -Size 15 -Bold))
+    $fl = New-Object System.Windows.Controls.StackPanel
+    $fl.Visibility = 'Collapsed'
+    [void]$panel.Children.Add($fh)
+    [void]$panel.Children.Add($fl)
+    $Script:TweakFlatHeader = $fh; $Script:TweakFlatList = $fl; $Script:TweakFlatCount = $fc
+    $Script:TweakFlatIds = @($Script:Tweaks | Where-Object { $_.category -in $Script:Categories } | Sort-Object @{ Expression = { (Get-AstraTweakAxes $_.id).Perf }; Descending = $true }, @{ Expression = { $_.name } } | ForEach-Object { $_.id })
     $rp = $Script:UI['RiskPanel']
     $rp.Children.Clear()
     foreach ($t in @($Script:RiskTweaks)) { [void]$rp.Children.Add((New-AstraTweakRow $t -Risk)) }
     Update-AstraTweakLayout
     Update-AstraPendingSummary
+}
+
+# Alterna entre agrupar por categoria e ordenar pelo ganho de desempenho, movendo os cards de painel.
+function Set-AstraTweakSort {
+    param([string]$Mode)
+    if ($Mode -eq $Script:TweakSort) { return }
+    $Script:TweakSort = $Mode
+    if ($Mode -eq 'perf') {
+        foreach ($sec in $Script:Sections) { $sec.Header.Visibility = 'Collapsed'; $sec.List.Visibility = 'Collapsed' }
+        $Script:TweakFlatList.Children.Clear()
+        foreach ($id in $Script:TweakFlatIds) {
+            $row = $Script:TweakItems[$id].Row
+            if ($row.Parent -and $row.Parent.Children) { [void]$row.Parent.Children.Remove($row) }
+            [void]$Script:TweakFlatList.Children.Add($row)
+        }
+        $Script:TweakFlatHeader.Visibility = 'Visible'; $Script:TweakFlatList.Visibility = 'Visible'
+    } else {
+        $Script:TweakFlatList.Children.Clear()
+        foreach ($sec in $Script:Sections) {
+            foreach ($id in $sec.Ids) {
+                $row = $Script:TweakItems[$id].Row
+                if ($row.Parent -and $row.Parent.Children) { [void]$row.Parent.Children.Remove($row) }
+                [void]$sec.List.Children.Add($row)
+            }
+        }
+        $Script:TweakFlatHeader.Visibility = 'Collapsed'; $Script:TweakFlatList.Visibility = 'Collapsed'
+    }
+    Update-AstraSortStyles
+    Update-AstraTweakLayout
+}
+
+function Update-AstraSortStyles {
+    if (-not $Script:UI['BtnSortDefault']) { return }
+    $Script:UI['BtnSortDefault'].Style = $Script:Window.FindResource($(if ($Script:TweakSort -eq 'perf') { 'Chip' } else { 'ChipOn' }))
+    $Script:UI['BtnSortPerf'].Style = $Script:Window.FindResource($(if ($Script:TweakSort -eq 'perf') { 'ChipOn' } else { 'Chip' }))
 }
 
 function Update-AstraRowVisual {
@@ -1032,6 +1082,21 @@ function Update-AstraTweakLayout {
     $q = ''
     if ($Script:UI['SearchBox'].Text) { $q = $Script:UI['SearchBox'].Text.Trim().ToLowerInvariant() }
     $cat = $Script:ActiveCategory
+    if ($Script:TweakSort -eq 'perf') {
+        $vis = 0
+        foreach ($id in $Script:TweakFlatIds) {
+            $it = $Script:TweakItems[$id]
+            $show = ((-not $cat) -or $it.Tweak.category -eq $cat) -and ((-not $q) -or $it.Search.Contains($q))
+            $it.Row.Visibility = if ($show) { 'Visible' } else { 'Collapsed' }
+            if ($show) { $vis++ }
+        }
+        $Script:TweakFlatCount.Text = "$vis otimizaç$(if ($vis -eq 1) { 'ão' } else { 'ões' })"
+        $v = if ($vis -gt 0) { 'Visible' } else { 'Collapsed' }
+        $Script:TweakFlatHeader.Visibility = $v
+        $Script:TweakFlatList.Visibility = $v
+        foreach ($sec in $Script:Sections) { $sec.Header.Visibility = 'Collapsed'; $sec.List.Visibility = 'Collapsed' }
+        return
+    }
     foreach ($sec in $Script:Sections) {
         $vis = 0
         foreach ($id in $sec.Ids) {
@@ -1044,6 +1109,7 @@ function Update-AstraTweakLayout {
         $sec.Header.Visibility = $v
         $sec.List.Visibility = $v
     }
+    if ($Script:TweakFlatHeader) { $Script:TweakFlatHeader.Visibility = 'Collapsed'; $Script:TweakFlatList.Visibility = 'Collapsed' }
 }
 
 function Update-AstraSectionCounts {
@@ -2647,6 +2713,7 @@ function Start-AstraGui {
     $Script:UndoButtons = @()
     $Script:Job = $null
     $Script:ActiveCategory = ''
+    $Script:TweakSort = 'cat'
     $Script:LastStatus = $null
     $Script:SuppressToggle = $false
     $Script:CpuHist = New-Object System.Collections.Generic.List[double]
@@ -2810,6 +2877,8 @@ function Start-AstraGui {
     })
     $Script:UI['BtnPresetRec'].Add_Click({ Set-AstraPreset 'recomendado' })
     $Script:UI['BtnPresetGamer'].Add_Click({ Set-AstraPreset 'gamer' })
+    $Script:UI['BtnSortDefault'].Add_Click({ Set-AstraTweakSort 'cat' })
+    $Script:UI['BtnSortPerf'].Add_Click({ Set-AstraTweakSort 'perf' })
     $Script:UI['BtnApply'].Add_Click({ Invoke-AstraApplyPending })
     $Script:UI['BtnRiskApply'].Add_Click({ Invoke-AstraApplyPending })
     $Script:UI['BtnDiscard'].Add_Click({ Clear-AstraPending })
