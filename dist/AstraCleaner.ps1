@@ -12542,6 +12542,63 @@ function New-AstraDlButton {
     return $b
 }
 
+# Botão de engrenagem (⚙) que abre um painel escuro de opções ao lado do card.
+# $Items: cada item é @{ Text; Sub; Checkable; Checked; ToolTip; OnToggle (checkbox); OnClick (ação) }
+function New-AstraGearButton {
+    param([object[]]$Items, [string]$Title = 'Opções')
+    $b = New-Object System.Windows.Controls.Button
+    $b.Style = $Script:Window.FindResource('Ghost')
+    $tb = New-AstraText -Text ([string][char]0xE713) -Size 15 -Color '#D4D4D8'
+    $tb.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe MDL2 Assets')
+    $b.Content = $tb
+    $b.Padding = New-AstraThickness 9 7 9 7
+    $b.Margin = New-AstraThickness 8 0 0 0
+    $b.VerticalAlignment = 'Center'
+    $b.ToolTip = $Title
+
+    $pop = New-Object System.Windows.Controls.Primitives.Popup
+    $pop.PlacementTarget = $b
+    $pop.Placement = 'Bottom'
+    $pop.StaysOpen = $false
+    $pop.AllowsTransparency = $true
+    $pop.HorizontalOffset = -260
+    $pop.VerticalOffset = 6
+
+    $card = New-Object System.Windows.Controls.Border
+    $card.Background = New-AstraBrush '#1C1C1F'
+    $card.BorderBrush = New-AstraBrush '#333339'
+    $card.BorderThickness = New-AstraThickness 1 1 1 1
+    $card.CornerRadius = New-Object System.Windows.CornerRadius(12)
+    $card.Padding = New-AstraThickness 16 14 16 14
+    $card.MaxWidth = 300
+    $sp = New-Object System.Windows.Controls.StackPanel
+    [void]$sp.Children.Add((New-AstraText -Text $Title -Size 12 -Bold -Color '#8A8A93'))
+    foreach ($it in $Items) {
+        if ($it.Checkable) {
+            $cb = New-Object System.Windows.Controls.CheckBox
+            $cb.Content = [string]$it.Text
+            $cb.Foreground = New-AstraBrush '#ECECEE'
+            $cb.Margin = New-AstraThickness 0 12 0 0
+            $cb.IsChecked = [bool]$it.Checked
+            if ($it.ToolTip) { $cb.ToolTip = [string]$it.ToolTip }
+            if ($it.OnToggle) { $cb.Add_Click($it.OnToggle) }
+            [void]$sp.Children.Add($cb)
+            if ($it.Sub) { $t = New-AstraText -Text ([string]$it.Sub) -Size 11 -Color '#8A8A93' -Wrap; $t.Margin = New-AstraThickness 24 3 0 0; [void]$sp.Children.Add($t) }
+        } else {
+            $ab = New-AstraDlButton ([string]$it.Text) 'Ghost' $null $it.OnClick
+            $ab.Margin = New-AstraThickness 0 12 0 0
+            $ab.HorizontalAlignment = 'Left'
+            [void]$sp.Children.Add($ab)
+            if ($it.Sub) { $t = New-AstraText -Text ([string]$it.Sub) -Size 11 -Color '#8A8A93' -Wrap; $t.Margin = New-AstraThickness 2 3 0 0; [void]$sp.Children.Add($t) }
+        }
+    }
+    $card.Child = $sp
+    $pop.Child = $card
+    $b.Tag = $pop
+    $b.Add_Click({ param($s, $e) $s.Tag.IsOpen = -not [bool]$s.Tag.IsOpen })
+    return $b
+}
+
 function New-AstraDlRow {
     param($It)
     $row = New-AstraRow -Tone $(if ($It.Status -eq 'outdated') { 'improve' } else { 'normal' })
@@ -13629,13 +13686,17 @@ Install-AstraEdge
 '@
 
 function Build-AstraEdgeCard {
+    if ($null -eq $Script:EdgeKeepWebView) { $Script:EdgeKeepWebView = $true }
     $bRem = New-AstraDlButton 'Remover Edge' 'Danger' $null { Request-AstraEdgeRemove }
     $bIns = New-AstraDlButton 'Reinstalar Edge' 'Ghost' $null { Request-AstraEdgeInstall }
-    $c = New-AstraToolCard -Title 'Remover o Microsoft Edge' -Sub 'Tira o navegador Edge e impede o Windows de reinstalar ele sozinho. Você escolhe se mantém o WebView2 (recomendado: Discord, Steam, Office e Widgets usam) ou remove junto. Cria um ponto de restauração antes.' -Glyph 0xE774 -Buttons @($bRem, $bIns)
+    $gear = New-AstraGearButton -Title 'Opções do Edge' -Items @(
+        @{ Text = 'Manter o WebView2 (recomendado)'; Checkable = $true; Checked = $true; Sub = 'Discord, Steam, Office e Widgets usam o WebView2. Desmarque só se quiser remover ele junto com o Edge.'; ToolTip = 'Marcado: remove só o Edge. Desmarcado: remove o Edge e o WebView2.'; OnToggle = { param($s, $e) $Script:EdgeKeepWebView = [bool]$s.IsChecked } }
+    )
+    $c = New-AstraToolCard -Title 'Remover o Microsoft Edge' -Sub 'Tira o navegador Edge e impede o Windows de reinstalar ele sozinho. Na engrenagem (⚙) você escolhe se mantém o WebView2 (recomendado). Cria um ponto de restauração antes.' -Glyph 0xE774 -Buttons @($gear, $bRem, $bIns)
     $st = New-AstraText -Text '' -Size 12 -Bold -Color '#A1A1AA' -Wrap
     $st.Margin = New-AstraThickness 0 10 0 0
     [void]$c.Body.Children.Add($st)
-    $Script:EdgeStatus = $st; $Script:EdgeBtnRemove = $bRem; $Script:EdgeBtnInstall = $bIns
+    $Script:EdgeStatus = $st; $Script:EdgeBtnRemove = $bRem; $Script:EdgeBtnInstall = $bIns; $Script:EdgeGear = $gear
     return $c.Card
 }
 
@@ -13649,37 +13710,36 @@ function Update-AstraEdgeCard {
         $Script:EdgeStatus.Text = "Edge instalado$(if ($i.Version) { " ($($i.Version))" }). $wv"
         $Script:EdgeBtnRemove.Content = 'Remover Edge'
         $Script:EdgeBtnRemove.Visibility = 'Visible'; $Script:EdgeBtnInstall.Visibility = 'Collapsed'
+        if ($Script:EdgeGear) { $Script:EdgeGear.Visibility = 'Visible' }
     } else {
         $wv = if ($i.WebView2) { "WebView2 instalado ($($i.WebView2))." } else { 'WebView2 não instalado (reinstale em Baixar programas > Componentes se algum app precisar).' }
         $Script:EdgeStatus.Text = "Edge removido$(if ($i.Blocked) { ' e bloqueado de voltar sozinho' }). $wv"
         $Script:EdgeBtnRemove.Content = 'Remover WebView2'
         $Script:EdgeBtnRemove.Visibility = $(if ($i.WebView2) { 'Visible' } else { 'Collapsed' }); $Script:EdgeBtnInstall.Visibility = 'Visible'
+        if ($Script:EdgeGear) { $Script:EdgeGear.Visibility = 'Collapsed' }
     }
 }
 
 function Request-AstraEdgeRemove {
     if ($Script:Job) { return }
     $i = Get-AstraEdgeInfo
-    $items = @()
-    if ($i.Installed) { $items += @{ Key = 'edge'; Title = 'Remover o navegador Microsoft Edge'; Sub = 'Links e PDFs passam a abrir no seu navegador padrão. O Windows fica bloqueado de reinstalar o Edge sozinho.'; Group = 'Edge'; Checked = $true } }
-    $items += @{ Key = 'keep'; Title = 'Manter o WebView2 (recomendado)'; Sub = "Discord, Steam, Office, Widgets e vários apps usam ele para mostrar telas. $(if ($i.WebView2) { "Instalado: $($i.WebView2)." } else { 'Não está instalado separado: vai ser instalado antes.' })"; Group = 'WebView2: marque só uma opção'; Checked = $true }
-    $items += @{ Key = 'remove'; Title = 'Remover também o WebView2'; Sub = 'Libera um pouco de disco e processos, mas apps que dependem dele podem parar de abrir ou pedir para instalar de novo. Dá para reinstalar em Baixar programas > Componentes.'; Group = 'WebView2: marque só uma opção'; Checked = $false; Danger = $true }
-    Show-AstraPick -Title 'Remover o Microsoft Edge' -Sub 'Escolha se o WebView2 fica ou sai. Nada acontece até você confirmar na próxima tela.' -Items $items -OkText 'Continuar' -Danger -OnOk {
-        param($Sel)
-        $wv = ($Sel -contains 'remove') -and -not ($Sel -contains 'keep')
-        if (($Sel -contains 'remove') -and ($Sel -contains 'keep')) { Show-AstraDialog -Info -Glyph 0xE946 -OkText 'OK' -Title 'Escolha só uma' -Text 'Marque Manter o WebView2 ou Remover também o WebView2, não as duas.'; return }
-        $edge = $Sel -contains 'edge'
-        if (-not $edge -and -not $wv) { return }
-        $what = if ($edge -and $wv) { 'remover o Edge e o WebView2' } elseif ($edge) { 'remover o Edge (o WebView2 fica)' } else { 'remover o WebView2' }
-        Show-AstraDialog -Title 'Confirmar remoção' -OkText 'Remover' -Glyph 0xE74D -Text "Vou criar um ponto de restauração e $what. Deixe outro navegador instalado e como padrão antes. Para voltar, use Reinstalar Edge aqui ou Downloads (Edge em Programas, WebView2 em Componentes)." -Action @{ Kind = 'custom'; Wv = $wv; Run = {
-                param($a)
-                Start-AstraJob -Code $Script:JobEdgeRemove -Arguments @([bool]$a.Wv) -OnComplete {
-                    param($x)
-                    Update-AstraEdgeCard
-                    $ok = $x -and $x['Ok']
-                    $t = if ($ok) { "Edge removido. $(if ($x['WebViewRemoved']) { 'WebView2 também removido.' } elseif ($x['WebView2']) { "WebView2 continua instalado ($($x['WebView2']))." } else { '' }) O Windows não reinstala o Edge sozinho. Reinicie o PC para sumir de vez da barra e do menu Iniciar." } elseif ($x -and $x['Reason'] -eq 'webview') { 'Cancelado: não consegui instalar o WebView2 antes, e sem ele vários apps parariam de funcionar. Nada foi removido.' } else { 'O desinstalador não concluiu. Reinicie o PC e tente de novo. Detalhes em Atividade.' }
-                    Show-AstraDialog -Info -Glyph $(if ($ok) { 0xE73E } else { 0xE783 }) -OkText 'Entendi' -Title $(if ($ok) { 'Remoção concluída' } else { 'Remoção não concluída' }) -Text $t
-                }
+    $keep = if ($null -ne $Script:EdgeKeepWebView) { [bool]$Script:EdgeKeepWebView } else { $true }
+    if ($i.Installed) {
+        $wv = -not $keep
+        $what = if ($wv) { 'remover o Edge e o WebView2' } else { 'remover o Edge (o WebView2 fica)' }
+    } else {
+        if (-not $i.WebView2) { return }
+        $wv = $true
+        $what = 'remover o WebView2'
+    }
+    Show-AstraDialog -Title 'Confirmar remoção' -OkText 'Remover' -Glyph 0xE74D -Text "Vou criar um ponto de restauração e $what. Deixe outro navegador instalado e como padrão antes. Para voltar, use Reinstalar Edge aqui ou Downloads (Edge em Programas, WebView2 em Componentes)." -Action @{ Kind = 'custom'; Wv = $wv; Run = {
+            param($a)
+            Start-AstraJob -Code $Script:JobEdgeRemove -Arguments @([bool]$a.Wv) -OnComplete {
+                param($x)
+                Update-AstraEdgeCard
+                $ok = $x -and $x['Ok']
+                $t = if ($ok) { "Edge removido. $(if ($x['WebViewRemoved']) { 'WebView2 também removido.' } elseif ($x['WebView2']) { "WebView2 continua instalado ($($x['WebView2']))." } else { '' }) O Windows não reinstala o Edge sozinho. Reinicie o PC para sumir de vez da barra e do menu Iniciar." } elseif ($x -and $x['Reason'] -eq 'webview') { 'Cancelado: não consegui instalar o WebView2 antes, e sem ele vários apps parariam de funcionar. Nada foi removido.' } else { 'O desinstalador não concluiu. Reinicie o PC e tente de novo. Detalhes em Atividade.' }
+                Show-AstraDialog -Info -Glyph $(if ($ok) { 0xE73E } else { 0xE783 }) -OkText 'Entendi' -Title $(if ($ok) { 'Remoção concluída' } else { 'Remoção não concluída' }) -Text $t
             }
         }
     }
