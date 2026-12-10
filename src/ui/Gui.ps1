@@ -268,19 +268,20 @@ function Set-AstraPulse {
 function Show-AstraPage {
     param([string]$Page)
     $map = [ordered]@{
-        Dashboard = @('PageDashboard', 'Início', 'Como está o seu PC agora e por onde começar', '')
-        Diag      = @('PageDiag', 'Verificar problemas', 'O Astra olha o PC inteiro e lista o que está errado ou atrasando, do mais importante para o menos', 'DiagPanel')
-        Tweaks    = @('PageTweaks', 'Ajustes do Windows', 'Ligue o que quiser e clique em Aplicar. Cada ajuste explica o que faz, e tudo pode ser desfeito.', 'TweaksPanel')
-        Clean     = @('PageClean', 'Limpar espaço', 'Apaga arquivos temporários e caches que só ocupam lugar. Seus arquivos pessoais não são tocados.', 'CleanGrid')
-        Programs  = @('PagePrograms', 'Meus programas', 'Atualize, instale ou remova programas, e tire os apps que vêm de fábrica com o Windows', 'ProgPanel')
-        Downloads = @('PageDownloads', 'Baixar programas', 'Drivers, componentes, jogos e programas baixados direto do site oficial, com verificação de assinatura', 'DlPanel')
-        Game      = @('PageGame', 'Jogos: FPS e lag', 'O que realmente muda o FPS e o input lag no seu PC. Comece pelo botão verde lá em cima.', 'GamePanel')
-        Monitor   = @('PageMonitor', 'O que está pesando', 'Veja ao vivo o que está usando processador, memória e disco, e feche o que estiver atrapalhando', 'ProcPanel')
-        Startup   = @('PageStartup', 'Programas ao ligar', 'Escolha o que abre sozinho quando o Windows liga. Menos coisas = PC pronto mais rápido.', 'StartupPanel')
-        Tools     = @('PageTools', 'Ferramentas', 'Consertos de 1 clique e testes, separados por assunto', 'ToolsPanel')
-        Compat    = @('PageCompat', 'Compatibilidade', 'O que o anti-cheat do Valorant, LoL e FACEIT pode exigir, item por item, e como deixar cada um certo', 'CompatPanel')
-        History   = @('PageHistory', 'Desfazer mudanças', 'Tudo o que o Astra mudou no seu PC. Clique em Desfazer e volta exatamente como era antes.', 'HistoryPanel')
-        Risk      = @('PageRisk', 'Avançado (cuidado)', 'Opções que trocam segurança ou recursos do Windows por desempenho. Leia o aviso de cada uma antes.', 'RiskPanel')
+        Dashboard = @('PageDashboard', 'Início', 'Resumo do PC e por onde começar', '')
+        Diag      = @('PageDiag', 'Verificar problemas', 'O que está errado ou atrasando, por ordem de importância', 'DiagPanel')
+        Tweaks    = @('PageTweaks', 'Ajustes do Windows', 'Ligue o que quiser e clique em Aplicar. Tudo tem desfazer.', 'TweaksPanel')
+        Clean     = @('PageClean', 'Limpar espaço', 'Apaga temporários e caches. Nada pessoal é tocado.', 'CleanGrid')
+        Programs  = @('PagePrograms', 'Meus programas', 'Atualizar, instalar, desinstalar e tirar apps de fábrica', 'ProgPanel')
+        Downloads = @('PageDownloads', 'Baixar programas', 'Direto da fonte oficial, com a assinatura conferida', 'DlPanel')
+        Game      = @('PageGame', 'Jogos: FPS e lag', 'Mais FPS e menos lag. Comece pelo botão verde.', 'GamePanel')
+        Monitor   = @('PageMonitor', 'O que está pesando', 'O que usa processador, memória e disco agora', 'ProcPanel')
+        Startup   = @('PageStartup', 'Programas ao ligar', 'O que abre junto com o Windows. Menos = liga mais rápido.', 'StartupPanel')
+        Tools     = @('PageTools', 'Ferramentas', 'Consertos de 1 clique e testes, por assunto', 'ToolsPanel')
+        Fixs      = @('PageFixs', 'FIXS', 'Conserta jogos que não abrem. A começar pelo Minecraft Bedrock.', 'FixsPanel')
+        Compat    = @('PageCompat', 'Compatibilidade', 'Anti-cheat, TPM, Secure Boot e Windows 11, item por item', 'CompatPanel')
+        History   = @('PageHistory', 'Desfazer mudanças', 'Desfaça qualquer mudança e volte como era', 'HistoryPanel')
+        Risk      = @('PageRisk', 'Avançado (cuidado)', 'Trocam segurança por desempenho. Leia os avisos.', 'RiskPanel')
     }
     $changed = $Script:CurrentPage -ne $Page
     $Script:CurrentPage = $Page
@@ -305,6 +306,7 @@ function Show-AstraPage {
     $Script:Sync.ProcOn = ($Page -eq 'Monitor')
     if ($Page -eq 'Monitor') { Start-AstraProcMonitor; $Script:ProcSeen = $null }
     if ($Page -eq 'Compat' -and -not $Script:CompatLoading -and -not $Script:Job) { Start-AstraCompatCheck }
+    if ($Page -eq 'Fixs' -and -not $Script:FixsData -and -not $Script:FixsLoading -and -not $Script:Job) { Start-AstraBedrockCheck }
     if ($Page -eq 'Game' -and -not $Script:GameData -and -not $Script:GameLoading -and -not $Script:Job) { Start-AstraGameCheck }
     if ($Page -eq 'Downloads') {
         Build-AstraDlFilters
@@ -527,57 +529,116 @@ function New-AstraAlertBadge {
     return $b
 }
 
+# Selo pequeno (pílula) para o card de otimização: fundo levemente tingido + texto colorido.
+function New-AstraMetaPill {
+    param([string]$Text, [string]$Fg, [string]$Bg = '#1A1A1D')
+    $b = New-Object System.Windows.Controls.Border
+    $b.CornerRadius = New-Object System.Windows.CornerRadius(6)
+    $b.Padding = New-AstraThickness 8 2 8 3
+    $b.Margin = New-AstraThickness 8 0 0 0
+    $b.VerticalAlignment = 'Center'
+    $b.Background = New-AstraBrush $Bg
+    $t = New-AstraText -Text $Text -Size 11 -Bold -Color $Fg
+    $b.Child = $t
+    return @{ Border = $b; Text = $t }
+}
+
+# Ícone (Segoe MDL2) por categoria, para dar identidade visual a cada card.
+function Get-AstraCategoryGlyph {
+    param([string]$Cat)
+    switch ($Cat) {
+        'Desempenho' { return 0xE945 }
+        'Jogos' { return 0xE7FC }
+        'Sistema' { return 0xE770 }
+        'Privacidade' { return 0xE72E }
+        'Interface' { return 0xE790 }
+        'Rede' { return 0xE774 }
+        'Cuidado' { return 0xE7BA }
+        default { return 0xE713 }
+    }
+}
+
 function New-AstraTweakRow {
     param($T, [switch]$Risk)
-    $tone = if ($Risk) { 'risk' } else { 'normal' }
+    $tone = 'normal'
     $row = New-AstraRow -Tone $tone
     $row.Cursor = [System.Windows.Input.Cursors]::Hand
-    $cols = if ($Risk) { @('auto', '1', 'auto') } else { @('1', 'auto') }
-    $g = New-AstraGrid $cols
-    $col = 0
-    if ($Risk) { [void]$g.Children.Add((New-AstraAlertBadge 24)); $col = 1 }
+    $row.Padding = if ($Script:Density -eq 'compact') { New-AstraThickness 16 8 16 8 } else { New-AstraThickness 18 12 18 12 }
+
+    # Barra de destaque à esquerda: verde = ativo, âmbar = vai mudar, invisível = normal.
+    $outer = New-AstraGrid @('auto', '1')
+    $accent = New-Object System.Windows.Controls.Border
+    $accent.Width = 3
+    $accent.CornerRadius = New-Object System.Windows.CornerRadius(2)
+    $accent.Margin = New-AstraThickness 0 0 14 0
+    $accent.VerticalAlignment = 'Stretch'
+    $accent.Background = New-AstraBrush '#00000000'
+    [System.Windows.Controls.Grid]::SetColumn($accent, 0)
+    [void]$outer.Children.Add($accent)
+
+    $g = New-AstraGrid @('auto', '1', 'auto')
+    [System.Windows.Controls.Grid]::SetColumn($g, 1)
+    $ic = New-AstraIconTile -Glyph (Get-AstraCategoryGlyph $T.category) -Color $(if ($Risk) { '#D1A0A0' } else { '#A1A1AA' }) -Size 34
+    $ic.VerticalAlignment = 'Center'
+    $ic.Margin = New-AstraThickness 0 0 14 0
+    [System.Windows.Controls.Grid]::SetColumn($ic, 0)
+    [void]$g.Children.Add($ic)
     $mid = New-Object System.Windows.Controls.StackPanel
-    [System.Windows.Controls.Grid]::SetColumn($mid, $col)
+    $mid.VerticalAlignment = 'Center'
+    [System.Windows.Controls.Grid]::SetColumn($mid, 1)
     $line = New-Object System.Windows.Controls.WrapPanel
-    [void]$line.Children.Add((New-AstraText -Text $T.name -Size 14 -Bold))
-    $metaParts = @("impacto $($T.impact.ToLower())")
-    if ($T.risk -ne 'Baixo') { $metaParts += "risco $($T.risk.ToLower())" }
-    if ($T.reboot) { $metaParts += 'requer reinício' }
-    $meta = New-AstraText -Text ($metaParts -join '  ·  ') -Size 12 -Color $(if ($Risk) { '#9F6B70' } else { '#55555C' })
-    $meta.Margin = New-AstraThickness 12 1 0 0
-    $meta.VerticalAlignment = 'Center'
-    [void]$line.Children.Add($meta)
-    $state = New-AstraText -Text '' -Size 12 -Bold -Color '#F4F4F5'
-    $state.Margin = New-AstraThickness 12 1 0 0
-    $state.VerticalAlignment = 'Center'
-    [void]$line.Children.Add($state)
+    $nm = New-AstraText -Text $T.name -Size 14 -Bold
+    $nm.VerticalAlignment = 'Center'
+    [void]$line.Children.Add($nm)
+    if ($T.risk -ne 'Baixo') { [void]$line.Children.Add((New-AstraMetaPill -Text "Risco $($T.risk.ToLower())" -Fg '#FBBF24').Border) }
+    if ($T.reboot) { [void]$line.Children.Add((New-AstraMetaPill -Text 'Requer reinício' -Fg '#93C5FD').Border) }
+    # Pílula de estado (Ativo / Será ligada / Será desligada)
+    $pill = New-AstraMetaPill -Text '' -Fg '#4ADE80' -Bg '#13251A'
+    $pill.Border.Visibility = 'Collapsed'
+    [void]$line.Children.Add($pill.Border)
     [void]$mid.Children.Add($line)
     $desc = New-AstraText -Text $T.description -Size 12 -Color '#8A8A93' -Wrap
-    $desc.Margin = New-AstraThickness 0 3 0 0
+    $desc.Margin = New-AstraThickness 0 4 0 0
     if (-not $Risk) {
         $desc.MaxHeight = 36
         $desc.TextTrimming = 'WordEllipsis'
         $desc.ToolTip = $T.description
     }
     [void]$mid.Children.Add($desc)
-    [void]$mid.Children.Add((New-AstraTweakAxisPanel $T.id))
+    $axis = New-AstraTweakAxisPanel $T.id
+    [void]$mid.Children.Add($axis)
     if ($Risk -and $T.danger) {
-        $dg = New-AstraText -Text ("Risco: " + $T.danger) -Size 12 -Color '#F87171' -Wrap
+        $dg = New-AstraText -Text ("Atenção: " + $T.danger) -Size 12 -Color '#A1A1AA' -Wrap
         $dg.Margin = New-AstraThickness 0 6 0 0
         [void]$mid.Children.Add($dg)
     }
+    if ($Script:Density -eq 'compact') { $desc.Visibility = 'Collapsed'; $axis.Visibility = 'Collapsed' }
     [void]$g.Children.Add($mid)
 
     $tg = New-AstraToggle
     $tg.Tag = $T.id
     $tg.Add_Click({ param($s, $e) Set-AstraPendingFromToggle $s })
-    [System.Windows.Controls.Grid]::SetColumn($tg, $col + 1)
+    [System.Windows.Controls.Grid]::SetColumn($tg, 2)
     [void]$g.Children.Add($tg)
-    $row.Child = $g
+    [void]$outer.Children.Add($g)
+    $row.Child = $outer
     $row.Tag = $tg
     $row.Add_MouseLeftButtonUp({ param($s, $e) if (-not $s.Tag.IsEnabled) { return }; $s.Tag.IsChecked = -not [bool]$s.Tag.IsChecked; Set-AstraPendingFromToggle $s.Tag })
-    $Script:TweakItems[$T.id] = @{ Row = $row; Toggle = $tg; State = $state; Tweak = $T; Risk = [bool]$Risk; Border = (Get-AstraTone $tone).Border; Search = ("$($T.name) $($T.description) $($T.category)").ToLowerInvariant() }
+    $Script:TweakItems[$T.id] = @{ Row = $row; Toggle = $tg; State = @{ Pill = $pill.Border; Text = $pill.Text; Accent = $accent }; Desc = $desc; Axis = $axis; Tweak = $T; Risk = [bool]$Risk; Border = (Get-AstraTone $tone).Border; Search = ("$($T.name) $($T.description) $($T.category)").ToLowerInvariant() }
     return $row
+}
+
+# Alterna a densidade dos cards de otimização (normal x compacto).
+function Set-AstraDensity {
+    param([string]$Mode)
+    $Script:Density = $Mode
+    $compact = $Mode -eq 'compact'
+    foreach ($it in $Script:TweakItems.Values) {
+        $it.Row.Padding = if ($compact) { New-AstraThickness 16 8 16 8 } else { New-AstraThickness 18 12 18 12 }
+        if ($it.Desc) { $it.Desc.Visibility = if ($compact) { 'Collapsed' } else { 'Visible' } }
+        if ($it.Axis) { $it.Axis.Visibility = if ($compact) { 'Collapsed' } else { 'Visible' } }
+    }
+    if ($Script:UI['BtnDensity']) { $Script:UI['BtnDensity'].Style = $Script:Window.FindResource($(if ($compact) { 'ChipOn' } else { 'Chip' })) }
 }
 
 function Build-AstraTweakList {
@@ -602,6 +663,38 @@ function Build-AstraTweakList {
         $Script:Sections.Add(@{ Header = $header; List = $list; Count = $hc; Ids = @($items | ForEach-Object { $_.id }) })
         foreach ($t in $items) { [void]$list.Children.Add((New-AstraTweakRow $t)) }
     }
+    # Lista plana (modo "Mais desempenho"): os cards ficam aqui, ordenados pelo ganho, com os títulos de categoria escondidos.
+    $fh = New-Object System.Windows.Controls.DockPanel
+    $fh.Margin = New-AstraThickness 4 4 4 8
+    $fh.Visibility = 'Collapsed'
+    $fc = New-AstraText -Text '' -Size 12 -Color '#55555C'
+    $fc.VerticalAlignment = 'Center'
+    [System.Windows.Controls.DockPanel]::SetDock($fc, 'Right')
+    [void]$fh.Children.Add($fc)
+    [void]$fh.Children.Add((New-AstraText -Text 'Do que mais acelera para o que menos acelera' -Size 15 -Bold))
+    $fl = New-Object System.Windows.Controls.StackPanel
+    $fl.Visibility = 'Collapsed'
+    [void]$panel.Children.Add($fh)
+    [void]$panel.Children.Add($fl)
+    $Script:TweakFlatHeader = $fh; $Script:TweakFlatList = $fl; $Script:TweakFlatCount = $fc
+    # Estado vazio (busca/filtro sem resultado)
+    $empty = New-Object System.Windows.Controls.StackPanel
+    $empty.HorizontalAlignment = 'Center'
+    $empty.Margin = New-AstraThickness 0 48 0 0
+    $empty.Visibility = 'Collapsed'
+    $ei = New-AstraText -Text ([string][char]0xE721) -Size 30 -Color '#3A3A41'
+    $ei.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe MDL2 Assets')
+    $ei.HorizontalAlignment = 'Center'
+    [void]$empty.Children.Add($ei)
+    $et = New-AstraText -Text 'Nenhuma otimização encontrada' -Size 14 -Bold
+    $et.HorizontalAlignment = 'Center'; $et.Margin = New-AstraThickness 0 10 0 0
+    [void]$empty.Children.Add($et)
+    $es = New-AstraText -Text 'Tente outra palavra na busca ou troque o filtro de categoria.' -Size 12 -Color '#8A8A93'
+    $es.HorizontalAlignment = 'Center'; $es.Margin = New-AstraThickness 0 4 0 0
+    [void]$empty.Children.Add($es)
+    [void]$panel.Children.Add($empty)
+    $Script:TweakEmpty = $empty
+    $Script:TweakFlatIds = @($Script:Tweaks | Where-Object { $_.category -in $Script:Categories } | Sort-Object @{ Expression = { (Get-AstraTweakAxes $_.id).Perf }; Descending = $true }, @{ Expression = { $_.name } } | ForEach-Object { $_.id })
     $rp = $Script:UI['RiskPanel']
     $rp.Children.Clear()
     foreach ($t in @($Script:RiskTweaks)) { [void]$rp.Children.Add((New-AstraTweakRow $t -Risk)) }
@@ -609,15 +702,63 @@ function Build-AstraTweakList {
     Update-AstraPendingSummary
 }
 
+# Alterna entre agrupar por categoria e ordenar pelo ganho de desempenho, movendo os cards de painel.
+function Set-AstraTweakSort {
+    param([string]$Mode)
+    if ($Mode -eq $Script:TweakSort) { return }
+    $Script:TweakSort = $Mode
+    if ($Mode -eq 'perf') {
+        foreach ($sec in $Script:Sections) { $sec.Header.Visibility = 'Collapsed'; $sec.List.Visibility = 'Collapsed' }
+        $Script:TweakFlatList.Children.Clear()
+        foreach ($id in $Script:TweakFlatIds) {
+            $row = $Script:TweakItems[$id].Row
+            if ($row.Parent -and $row.Parent.Children) { [void]$row.Parent.Children.Remove($row) }
+            [void]$Script:TweakFlatList.Children.Add($row)
+        }
+        $Script:TweakFlatHeader.Visibility = 'Visible'; $Script:TweakFlatList.Visibility = 'Visible'
+    } else {
+        $Script:TweakFlatList.Children.Clear()
+        foreach ($sec in $Script:Sections) {
+            foreach ($id in $sec.Ids) {
+                $row = $Script:TweakItems[$id].Row
+                if ($row.Parent -and $row.Parent.Children) { [void]$row.Parent.Children.Remove($row) }
+                [void]$sec.List.Children.Add($row)
+            }
+        }
+        $Script:TweakFlatHeader.Visibility = 'Collapsed'; $Script:TweakFlatList.Visibility = 'Collapsed'
+    }
+    Update-AstraSortStyles
+    Update-AstraTweakLayout
+}
+
+function Update-AstraSortStyles {
+    if (-not $Script:UI['BtnSortDefault']) { return }
+    $Script:UI['BtnSortDefault'].Style = $Script:Window.FindResource($(if ($Script:TweakSort -eq 'perf') { 'Chip' } else { 'ChipOn' }))
+    $Script:UI['BtnSortPerf'].Style = $Script:Window.FindResource($(if ($Script:TweakSort -eq 'perf') { 'ChipOn' } else { 'Chip' }))
+}
+
 function Update-AstraRowVisual {
     param([string]$Id)
     $it = $Script:TweakItems[$Id]
+    $st = $it.State
     if ($Script:Pending.ContainsKey($Id)) {
-        $it.Row.BorderBrush = New-AstraBrush $(if ($it.Risk) { '#F87171' } else { '#8A8A93' })
-        $it.State.Text = if ($Script:Pending[$Id]) { '•  será ligada' } else { '•  será desligada' }
+        $it.Row.BorderBrush = New-AstraBrush '#8A8A93'
+        $st.Accent.Background = New-AstraBrush '#FBBF24'
+        $st.Pill.Background = New-AstraBrush '#2A2411'
+        $st.Pill.Visibility = 'Visible'
+        $st.Text.Text = if ($Script:Pending[$Id]) { 'Será ligada' } else { 'Será desligada' }
+        $st.Text.Foreground = New-AstraBrush '#FBBF24'
+    } elseif ([bool]($Script:LastStatus -and $Script:LastStatus[$Id])) {
+        $it.Row.BorderBrush = New-AstraBrush '#24352A'
+        $st.Accent.Background = New-AstraBrush '#4ADE80'
+        $st.Pill.Background = New-AstraBrush '#13251A'
+        $st.Pill.Visibility = 'Visible'
+        $st.Text.Text = 'Ativo'
+        $st.Text.Foreground = New-AstraBrush '#4ADE80'
     } else {
         $it.Row.BorderBrush = New-AstraBrush $it.Border
-        $it.State.Text = ''
+        $st.Accent.Background = New-AstraBrush '#00000000'
+        $st.Pill.Visibility = 'Collapsed'
     }
 }
 
@@ -637,6 +778,9 @@ function Update-AstraPendingSummary {
     }
     $Script:UI['SelCount'].Text = $txt
     $Script:UI['RiskSelCount'].Text = $txt
+    $selBrush = New-AstraBrush $(if ($Script:Pending.Count -gt 0) { '#FBBF24' } else { '#F4F4F5' })
+    $Script:UI['SelCount'].Foreground = $selBrush
+    $Script:UI['RiskSelCount'].Foreground = $selBrush
     $vis = if ($Script:Pending.Count -gt 0) { 'Visible' } else { 'Collapsed' }
     $Script:UI['BtnDiscard'].Visibility = $vis
     $Script:UI['BtnRiskDiscard'].Visibility = $vis
@@ -995,6 +1139,23 @@ function Update-AstraTweakLayout {
     $q = ''
     if ($Script:UI['SearchBox'].Text) { $q = $Script:UI['SearchBox'].Text.Trim().ToLowerInvariant() }
     $cat = $Script:ActiveCategory
+    if ($Script:TweakSort -eq 'perf') {
+        $vis = 0
+        foreach ($id in $Script:TweakFlatIds) {
+            $it = $Script:TweakItems[$id]
+            $show = ((-not $cat) -or $it.Tweak.category -eq $cat) -and ((-not $q) -or $it.Search.Contains($q))
+            $it.Row.Visibility = if ($show) { 'Visible' } else { 'Collapsed' }
+            if ($show) { $vis++ }
+        }
+        $Script:TweakFlatCount.Text = "$vis otimizaç$(if ($vis -eq 1) { 'ão' } else { 'ões' })"
+        $v = if ($vis -gt 0) { 'Visible' } else { 'Collapsed' }
+        $Script:TweakFlatHeader.Visibility = $v
+        $Script:TweakFlatList.Visibility = $v
+        foreach ($sec in $Script:Sections) { $sec.Header.Visibility = 'Collapsed'; $sec.List.Visibility = 'Collapsed' }
+        if ($Script:TweakEmpty) { $Script:TweakEmpty.Visibility = if ($vis -gt 0) { 'Collapsed' } else { 'Visible' } }
+        return
+    }
+    $totalVis = 0
     foreach ($sec in $Script:Sections) {
         $vis = 0
         foreach ($id in $sec.Ids) {
@@ -1003,10 +1164,13 @@ function Update-AstraTweakLayout {
             $it.Row.Visibility = if ($show) { 'Visible' } else { 'Collapsed' }
             if ($show) { $vis++ }
         }
+        $totalVis += $vis
         $v = if ($vis -gt 0) { 'Visible' } else { 'Collapsed' }
         $sec.Header.Visibility = $v
         $sec.List.Visibility = $v
     }
+    if ($Script:TweakFlatHeader) { $Script:TweakFlatHeader.Visibility = 'Collapsed'; $Script:TweakFlatList.Visibility = 'Collapsed' }
+    if ($Script:TweakEmpty) { $Script:TweakEmpty.Visibility = if ($totalVis -gt 0) { 'Collapsed' } else { 'Visible' } }
 }
 
 function Update-AstraSectionCounts {
@@ -1014,6 +1178,17 @@ function Update-AstraSectionCounts {
         $on = @($sec.Ids | Where-Object { $Script:LastStatus -and $Script:LastStatus[$_] }).Count
         $sec.Count.Text = "$on de $($sec.Ids.Count) ligadas"
     }
+}
+
+function Update-AstraTweakSummary {
+    if (-not $Script:UI['TweakSummary']) { return }
+    $main = @($Script:Tweaks | Where-Object { $_.category -in $Script:Categories })
+    $total = $main.Count
+    $on = @($main | Where-Object { $Script:LastStatus -and $Script:LastStatus[$_.id] }).Count
+    $recMissing = @($main | Where-Object { (@($_.presets) -contains 'recomendado') -and -not ($Script:LastStatus -and $Script:LastStatus[$_.id]) }).Count
+    $txt = "$on de $total otimizações ligadas"
+    if ($recMissing -gt 0) { $txt += "  ·  $recMissing recomendada$(if ($recMissing -ne 1) { 's' }) ainda desligada$(if ($recMissing -ne 1) { 's' })" }
+    $Script:UI['TweakSummary'].Text = $txt
 }
 
 function Set-AstraPendingFromToggle {
@@ -1054,6 +1229,7 @@ function Update-AstraTweakStatus {
     }
     Update-AstraPendingSummary
     Update-AstraSectionCounts
+    Update-AstraTweakSummary
     Update-AstraScore
     Update-AstraExtremeCard
     if ($Script:CurrentPage -eq 'Game' -and $Script:GameData) { Show-AstraGameCheck $Script:GameData }
@@ -1111,6 +1287,11 @@ function Update-AstraScore {
     $Script:LastScore = $score
     Start-AstraCountUp -Text $Script:UI['ScoreText'] -From $prev -To $score -Arc $Script:UI['ScoreArc'] -Size 150 -Stroke 12 -Ms 1100
     Start-AstraCountUp -Text $Script:UI['MiniScore'] -From $prev -To $score -Arc $Script:UI['MiniArc'] -Size 44 -Stroke 5 -Ms 1100
+    # Cor da nota por faixa: verde (bom), âmbar (médio), vermelho (atenção)
+    $scoreHex = if ($score -ge 80) { '#4ADE80' } elseif ($score -ge 50) { '#FACC15' } else { '#F87171' }
+    $scoreBrush = New-AstraBrush $scoreHex
+    foreach ($n in 'ScoreArc', 'MiniArc', 'DiagArc') { if ($Script:UI[$n]) { $Script:UI[$n].Stroke = $scoreBrush } }
+    foreach ($n in 'ScoreText', 'MiniScore', 'DiagScore') { if ($Script:UI[$n]) { $Script:UI[$n].Foreground = $scoreBrush } }
 
     if ($score -ge 80) {
         $title = 'Seu PC está excelente'; $label = 'excelente'
@@ -1649,6 +1830,7 @@ Invoke-AstraTool -Id $Id
 function Get-AstraToolDefs {
     return @(
         @{ Id = 'repair'; Glyph = 0xE90F; Title = 'Reparar arquivos do Windows'; Desc = 'Roda o DISM e o SFC para encontrar e consertar arquivos corrompidos do sistema. Resolve erros estranhos, travamentos e programas que não abrem.'; Time = '15 a 30 minutos'; Confirm = $true }
+        @{ Id = 'winupdate'; Glyph = 0xE895; Title = 'Reativar o Windows Update'; Desc = 'Liga de uma vez tudo o que o Windows Update precisa: os serviços, as políticas de bloqueio, as pausas e as tarefas agendadas. Não deixa pela metade. Use quando o Update foi desligado por outro otimizador ou por um "Windows Update Blocker".'; Time = 'menos de 1 minuto'; Confirm = $true }
         @{ Id = 'network'; Glyph = 0xE968; Title = 'Resetar a rede'; Desc = 'Reseta o Winsock, o TCP/IP e o cache de DNS. Use quando a internet estiver estranha, sites não abrirem ou o ping estiver instável. Pede reinício.'; Time = 'menos de 1 minuto'; Confirm = $true }
         @{ Id = 'dns'; Glyph = 0xE774; Title = 'Limpar cache de DNS'; Desc = 'Resolve sites que não carregam ou abrem uma versão antiga depois de mudanças no provedor.'; Time = 'instantâneo'; Confirm = $false }
         @{ Id = 'explorer'; Glyph = 0xE72C; Title = 'Reiniciar o Explorer'; Desc = 'Recarrega a barra de tarefas, o Menu Iniciar e a área de trabalho. Útil quando algo some ou trava, e para aplicar o menu de contexto clássico.'; Time = 'alguns segundos'; Confirm = $false }
@@ -2609,6 +2791,8 @@ function Start-AstraGui {
     $Script:UndoButtons = @()
     $Script:Job = $null
     $Script:ActiveCategory = ''
+    $Script:TweakSort = 'cat'
+    $Script:Density = 'normal'
     $Script:LastStatus = $null
     $Script:SuppressToggle = $false
     $Script:CpuHist = New-Object System.Collections.Generic.List[double]
@@ -2654,6 +2838,8 @@ function Start-AstraGui {
     Initialize-AstraV12
     Initialize-AstraV15
     Initialize-AstraV16
+    Initialize-AstraFixs
+    Initialize-AstraSearch
 
     # Janela
     $Script:UI['BtnMin'].Add_Click({ $Script:Window.WindowState = 'Minimized' })
@@ -2770,6 +2956,9 @@ function Start-AstraGui {
     })
     $Script:UI['BtnPresetRec'].Add_Click({ Set-AstraPreset 'recomendado' })
     $Script:UI['BtnPresetGamer'].Add_Click({ Set-AstraPreset 'gamer' })
+    $Script:UI['BtnSortDefault'].Add_Click({ Set-AstraTweakSort 'cat' })
+    $Script:UI['BtnSortPerf'].Add_Click({ Set-AstraTweakSort 'perf' })
+    $Script:UI['BtnDensity'].Add_Click({ Set-AstraDensity $(if ($Script:Density -eq 'compact') { 'normal' } else { 'compact' }) })
     $Script:UI['BtnApply'].Add_Click({ Invoke-AstraApplyPending })
     $Script:UI['BtnRiskApply'].Add_Click({ Invoke-AstraApplyPending })
     $Script:UI['BtnDiscard'].Add_Click({ Clear-AstraPending })

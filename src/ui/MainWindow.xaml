@@ -34,6 +34,23 @@
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
+    <!-- Dicas de ajuda no tema escuro (vale pra todas) -->
+    <Style TargetType="ToolTip">
+      <Setter Property="Foreground" Value="#ECECEE"/>
+      <Setter Property="Background" Value="#1C1C1F"/>
+      <Setter Property="BorderBrush" Value="#333339"/>
+      <Setter Property="HasDropShadow" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToolTip">
+            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="11,7" MaxWidth="340">
+              <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontSize="12" TextWrapping="Wrap"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <!-- Botões -->
     <Style x:Key="BaseButton" TargetType="Button">
       <Setter Property="Foreground" Value="White"/>
@@ -62,6 +79,10 @@
                 <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.220"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation><DoubleAnimation Storyboard.TargetName="root" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.220"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation></Storyboard></BeginStoryboard></Trigger.ExitActions>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="root" Property="Opacity" Value="0.35"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="bd" Property="BorderBrush" Value="#6AA3FF"/>
+                <Setter TargetName="bd" Property="BorderThickness" Value="2"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -362,12 +383,14 @@
             <TextBlock Text="PROGRAMAS" Style="{StaticResource NavGroup}"/>
             <RadioButton Name="NavPrograms" Style="{StaticResource Nav}" Tag="&#xE71D;"><DockPanel LastChildFill="True"><Border Name="BadgePrograms" DockPanel.Dock="Right" Visibility="Collapsed" CornerRadius="9" Background="#1E3A8A" Padding="7,1,7,2" Margin="6,0,6,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Border.RenderTransform><TextBlock Name="BadgeProgramsText" Text="" FontSize="11" FontWeight="Bold" Foreground="#DBEAFE"/></Border><TextBlock Text="Meus programas"/></DockPanel></RadioButton>
             <RadioButton Name="NavDownloads" Style="{StaticResource Nav}" Tag="&#xE896;"><DockPanel LastChildFill="True"><Border Name="BadgeDownloads" DockPanel.Dock="Right" Visibility="Collapsed" CornerRadius="9" Background="#1E3A8A" Padding="7,1,7,2" Margin="6,0,6,0" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Border.RenderTransform><TextBlock Name="BadgeDownloadsText" Text="" FontSize="11" FontWeight="Bold" Foreground="#DBEAFE"/></Border><TextBlock Text="Baixar programas"/></DockPanel></RadioButton>
-            <TextBlock Text="ACOMPANHAR E CONSERTAR" Style="{StaticResource NavGroup}"/>
-            <RadioButton Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9F9;" Content="O que está pesando"/>
+            <TextBlock Text="CONSERTAR" Style="{StaticResource NavGroup}"/>
             <RadioButton Name="NavTools" Style="{StaticResource Nav}" Tag="&#xE90F;" Content="Ferramentas"/>
+            <RadioButton Name="NavFixs" Style="{StaticResource Nav}" Tag="&#xE713;" Content="FIXS (jogos)"/>
+            <RadioButton Name="NavCompat" Style="{StaticResource Nav}" Tag="&#xE72E;" Content="Compatibilidade"/>
+            <TextBlock Text="ACOMPANHAR" Style="{StaticResource NavGroup}"/>
+            <RadioButton Name="NavMonitor" Style="{StaticResource Nav}" Tag="&#xE9F9;" Content="O que está pesando"/>
             <RadioButton Name="NavHistory" Style="{StaticResource Nav}" Tag="&#xE81C;" Content="Desfazer mudanças"/>
             <TextBlock Text="AVANÇADO" Style="{StaticResource NavGroup}"/>
-            <RadioButton Name="NavCompat" Style="{StaticResource Nav}" Tag="&#xE72E;" Content="Compatibilidade"/>
             <RadioButton Name="NavRisk" Style="{StaticResource Nav}" Tag="&#xE7BA;" Foreground="#F87171" FontWeight="Bold">
               <TextBlock Text="Avançado (cuidado)" FontWeight="SemiBold" Foreground="#F87171"/>
             </RadioButton>
@@ -699,6 +722,7 @@
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
@@ -718,11 +742,29 @@
               <Button Name="BtnPresetGamer" Style="{StaticResource Chip}" Content="Gamer" Margin="0"/>
             </StackPanel>
           </Grid>
-          <WrapPanel Name="CategoryChips" Grid.Row="1" Margin="0,0,0,12"/>
-          <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+          <Grid Grid.Row="1" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <WrapPanel Name="CategoryChips"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+              <TextBlock Text="Ordenar:" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+              <Button Name="BtnSortDefault" Style="{StaticResource ChipOn}" Content="Padrão"/>
+              <Button Name="BtnSortPerf" Style="{StaticResource Chip}" Content="Mais desempenho"/>
+              <Button Name="BtnDensity" Style="{StaticResource Chip}" Content="Compacto" Margin="10,0,0,0" ToolTip="Deixa os cards mais baixos para caber mais na tela"/>
+            </StackPanel>
+          </Grid>
+          <Border Grid.Row="2" CornerRadius="10" Background="#141416" BorderBrush="#202023" BorderThickness="1" Padding="14,8" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE9D2;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center" Margin="0,0,10,0"/>
+              <TextBlock Name="TweakSummary" Text="" Foreground="#B4B4BB" FontSize="12" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Border>
+          <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
             <StackPanel Name="TweaksPanel" Margin="0,0,8,8"/>
           </ScrollViewer>
-          <Border Grid.Row="3" CornerRadius="16" Background="#131315" BorderBrush="#252528" BorderThickness="1" Padding="18,12" Margin="0,8,0,14">
+          <Border Grid.Row="4" CornerRadius="16" Background="#131315" BorderBrush="#252528" BorderThickness="1" Padding="18,12" Margin="0,8,0,14">
             <DockPanel LastChildFill="False">
               <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
                 <TextBlock Name="SelCount" Text="Nenhuma alteração" FontWeight="SemiBold" FontSize="14"/>
@@ -982,6 +1024,11 @@
         <!-- ========== FERRAMENTAS ========== -->
         <ScrollViewer Name="PageTools" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
           <StackPanel Name="ToolsPanel" Margin="32,6,28,14"/>
+        </ScrollViewer>
+
+        <!-- ========== FIXS ========== -->
+        <ScrollViewer Name="PageFixs" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+          <StackPanel Name="FixsPanel" Margin="32,6,28,14"/>
         </ScrollViewer>
 
         <!-- ========== COMPATIBILIDADE ========== -->

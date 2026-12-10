@@ -60,7 +60,7 @@ function Get-AstraStartupEntries {
             }
         }
     }
-    return , @($list | Sort-Object { -not $_.Enabled }, { $_.Name })
+    return @($list | Sort-Object { -not $_.Enabled }, { $_.Name })
 }
 
 function Set-AstraStartupEnabled {

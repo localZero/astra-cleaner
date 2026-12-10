@@ -23,11 +23,12 @@ Tudo o que o Astra Cleaner faz, página por página.
 9. [Baixar programas](#9-baixar-programas)
 10. [O que está pesando](#10-o-que-está-pesando)
 11. [Ferramentas](#11-ferramentas)
-12. [Desfazer mudanças](#12-desfazer-mudanças)
-13. [Compatibilidade](#13-compatibilidade)
-14. [Avançado (cuidado)](#14-avançado-cuidado)
-15. [Onde ficam os arquivos](#15-onde-ficam-os-arquivos)
-16. [Resolvendo problemas](#16-resolvendo-problemas)
+12. [FIXS (consertos para jogos)](#12-fixs-consertos-para-jogos)
+13. [Desfazer mudanças](#13-desfazer-mudanças)
+14. [Compatibilidade](#14-compatibilidade)
+15. [Avançado (cuidado)](#15-avançado-cuidado)
+16. [Onde ficam os arquivos](#16-onde-ficam-os-arquivos)
+17. [Resolvendo problemas](#17-resolvendo-problemas)
 
 ---
 
@@ -42,6 +43,9 @@ Tudo o que o Astra Cleaner faz, página por página.
 > Ajustes de usuário (os que começam com `HKCU`) valem para a conta que abriu o Astra. Se você elevar com outra conta de administrador, eles vão para essa outra conta.
 
 ## 2. Início
+
+> [!TIP]
+> **Busca:** em qualquer tela, aperte **Ctrl+K** ou clique em **Buscar** no topo e digite o que quer fazer. A busca acha páginas, ajustes, ferramentas, consertos e downloads, mesmo sem acento. Use as setas e o Enter para abrir.
 
 A tela inicial mostra:
 
@@ -191,11 +195,29 @@ Separadas por assunto:
 | **Backup** | Backup de drivers, kit pós-formatação, exportar e importar ajustes (`.astra`), relatório do PC |
 | **Manutenção** | Limpeza semanal automática, no dia e hora que você escolher |
 
-## 12. Desfazer mudanças
+## 12. FIXS (consertos para jogos)
+
+Fica em **Acompanhar e consertar > FIXS**. Consertos prontos para jogos que dependem de peças do Windows. O primeiro é o **Minecraft Bedrock** (Minecraft for Windows).
+
+Desde a versão 1.21.120 o Bedrock no PC usa o formato GDK (pasta `C:\XboxGames`) e depende do Gaming Services, da conta Xbox e da Microsoft Store. O Astra verifica cada peça e mostra o que está faltando:
+
+| Grupo | O que verifica |
+|---|---|
+| **Jogo** | Versão do Windows (build 19041 ou mais novo) e se o Minecraft está instalado no formato novo (GDK). |
+| **Apps da Microsoft** | Microsoft Store, Instalador de Aplicativos (winget), Gaming Services, Xbox Identity Provider e Xbox TCUI. Instala o que falta e registra de novo o que está danificado. App Xbox e Minecraft Launcher aparecem só como opcionais (o Minecraft não depende deles). |
+| **Componentes** | Microsoft GameInput (destrava o "Instalando dependências" e o "Another installation is in progress"), Visual C++ 2015-2022 x64/x86 e VCLibs. Baixados da Microsoft, com a assinatura conferida. |
+| **Serviços do Windows** | Gaming Services, autenticação e rede da Xbox Live, conta Microsoft, instalação e licenças da Store, Windows Update, BITS, Otimização de Entrega, Firewall e horário. Religa os que foram desativados por otimizadores. Se o ajuste Extremo "Serviços do Xbox" estiver aplicado, ele é desfeito. |
+| **Bloqueios** | Políticas que bloqueiam a Store, o Windows Update ou a conta Microsoft; endereços da Xbox, Minecraft ou Store bloqueados no arquivo `hosts`; relógio do PC fora do horário (o login da Xbox falha). Tudo com backup antes. |
+
+O botão **Consertar tudo** cria um ponto de restauração e conserta tudo de uma vez. Cada item também tem o próprio botão **Consertar**.
+
+**Se ainda não funcionar:** fazer backup dos mundos (vai para `Documentos\Astra - Backup Minecraft`), limpar o cache da Store (`wsreset`), registrar de novo os apps da Xbox e da Store e reparar o Gaming Services com a **Gaming Services Repair Tool** oficial da Xbox (baixada de `aka.ms/GamingRepairTool`, sem precisar da Microsoft Store, com a assinatura conferida).
+
+## 13. Desfazer mudanças
 
 Tudo o que o Astra mudou, com data. Clique em **Desfazer** num item ou desfaça tudo. Cada ajuste volta **exatamente** como estava no seu PC antes.
 
-## 13. Compatibilidade
+## 14. Compatibilidade
 
 Uma opção por cartão, cada uma com o estado atual, quem exige e o que fazer:
 
@@ -208,7 +230,7 @@ Uma opção por cartão, cada uma com o estado atual, quem exige e o que fazer:
 | **Integridade de Memória** | Liga e desliga, com desfazer. |
 | **IOMMU** | Exigido pelo FACEIT em alguns PCs. |
 
-## 14. Avançado (cuidado)
+## 15. Avançado (cuidado)
 
 Opções que **reduzem a segurança** ou removem partes do Windows. Tudo começa desligado e cada item mostra o risco real.
 
@@ -218,7 +240,7 @@ Opções que **reduzem a segurança** ou removem partes do Windows. Tudo começa
 
 A verificação de problemas não trata como problema o que você escolheu aqui.
 
-## 15. Onde ficam os arquivos
+## 16. Onde ficam os arquivos
 
 | Caminho | Conteúdo |
 |---|---|
@@ -230,7 +252,7 @@ A verificação de problemas não trata como problema o que você escolheu aqui.
 
 Só administradores podem escrever nessa pasta.
 
-## 16. Resolvendo problemas
+## 17. Resolvendo problemas
 
 | Problema | Solução |
 |---|---|

@@ -203,6 +203,63 @@ function New-AstraDlButton {
     return $b
 }
 
+# Botão de engrenagem (⚙) que abre um painel escuro de opções ao lado do card.
+# $Items: cada item é @{ Text; Sub; Checkable; Checked; ToolTip; OnToggle (checkbox); OnClick (ação) }
+function New-AstraGearButton {
+    param([object[]]$Items, [string]$Title = 'Opções')
+    $b = New-Object System.Windows.Controls.Button
+    $b.Style = $Script:Window.FindResource('Ghost')
+    $tb = New-AstraText -Text ([string][char]0xE713) -Size 15 -Color '#D4D4D8'
+    $tb.FontFamily = New-Object System.Windows.Media.FontFamily('Segoe MDL2 Assets')
+    $b.Content = $tb
+    $b.Padding = New-AstraThickness 9 7 9 7
+    $b.Margin = New-AstraThickness 8 0 0 0
+    $b.VerticalAlignment = 'Center'
+    $b.ToolTip = $Title
+
+    $pop = New-Object System.Windows.Controls.Primitives.Popup
+    $pop.PlacementTarget = $b
+    $pop.Placement = 'Bottom'
+    $pop.StaysOpen = $false
+    $pop.AllowsTransparency = $true
+    $pop.HorizontalOffset = -260
+    $pop.VerticalOffset = 6
+
+    $card = New-Object System.Windows.Controls.Border
+    $card.Background = New-AstraBrush '#1C1C1F'
+    $card.BorderBrush = New-AstraBrush '#333339'
+    $card.BorderThickness = New-AstraThickness 1 1 1 1
+    $card.CornerRadius = New-Object System.Windows.CornerRadius(12)
+    $card.Padding = New-AstraThickness 16 14 16 14
+    $card.MaxWidth = 300
+    $sp = New-Object System.Windows.Controls.StackPanel
+    [void]$sp.Children.Add((New-AstraText -Text $Title -Size 12 -Bold -Color '#8A8A93'))
+    foreach ($it in $Items) {
+        if ($it.Checkable) {
+            $cb = New-Object System.Windows.Controls.CheckBox
+            $cb.Content = [string]$it.Text
+            $cb.Foreground = New-AstraBrush '#ECECEE'
+            $cb.Margin = New-AstraThickness 0 12 0 0
+            $cb.IsChecked = [bool]$it.Checked
+            if ($it.ToolTip) { $cb.ToolTip = [string]$it.ToolTip }
+            if ($it.OnToggle) { $cb.Add_Click($it.OnToggle) }
+            [void]$sp.Children.Add($cb)
+            if ($it.Sub) { $t = New-AstraText -Text ([string]$it.Sub) -Size 11 -Color '#8A8A93' -Wrap; $t.Margin = New-AstraThickness 24 3 0 0; [void]$sp.Children.Add($t) }
+        } else {
+            $ab = New-AstraDlButton ([string]$it.Text) 'Ghost' $null $it.OnClick
+            $ab.Margin = New-AstraThickness 0 12 0 0
+            $ab.HorizontalAlignment = 'Left'
+            [void]$sp.Children.Add($ab)
+            if ($it.Sub) { $t = New-AstraText -Text ([string]$it.Sub) -Size 11 -Color '#8A8A93' -Wrap; $t.Margin = New-AstraThickness 2 3 0 0; [void]$sp.Children.Add($t) }
+        }
+    }
+    $card.Child = $sp
+    $pop.Child = $card
+    $b.Tag = $pop
+    $b.Add_Click({ param($s, $e) $s.Tag.IsOpen = -not [bool]$s.Tag.IsOpen })
+    return $b
+}
+
 function New-AstraDlRow {
     param($It)
     $row = New-AstraRow -Tone $(if ($It.Status -eq 'outdated') { 'improve' } else { 'normal' })
