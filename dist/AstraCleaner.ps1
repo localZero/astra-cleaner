@@ -2973,48 +2973,6 @@ $AstraXaml = @'
       </Setter>
     </Style>
 
-    <!-- Barra de rolagem fina e discreta (vale pra todas) -->
-    <Style x:Key="AstraScrollThumb" TargetType="Thumb">
-      <Setter Property="OverridesDefaultStyle" Value="True"/>
-      <Setter Property="IsTabStop" Value="False"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="Thumb">
-            <Border x:Name="tb" CornerRadius="4" Background="#3A3A41"/>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="tb" Property="Background" Value="#55555C"/></Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-    <Style TargetType="ScrollBar">
-      <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Width" Value="9"/>
-      <Setter Property="MinWidth" Value="9"/>
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="ScrollBar">
-            <Grid Background="Transparent">
-              <Track x:Name="PART_Track" IsDirectionReversed="True">
-                <Track.Thumb><Thumb Style="{StaticResource AstraScrollThumb}" Margin="2,2"/></Track.Thumb>
-                <Track.IncreaseRepeatButton><RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Opacity="0" Focusable="False" IsTabStop="False"/></Track.IncreaseRepeatButton>
-                <Track.DecreaseRepeatButton><RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Opacity="0" Focusable="False" IsTabStop="False"/></Track.DecreaseRepeatButton>
-              </Track>
-            </Grid>
-            <ControlTemplate.Triggers>
-              <Trigger Property="Orientation" Value="Horizontal">
-                <Setter Property="Width" Value="Auto"/>
-                <Setter Property="Height" Value="9"/>
-                <Setter Property="MinHeight" Value="9"/>
-                <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
-
     <!-- Botões -->
     <Style x:Key="BaseButton" TargetType="Button">
       <Setter Property="Foreground" Value="White"/>
@@ -5423,7 +5381,7 @@ function Get-AstraStartupEntries {
             }
         }
     }
-    return , @($list | Sort-Object { -not $_.Enabled }, { $_.Name })
+    return @($list | Sort-Object { -not $_.Enabled }, { $_.Name })
 }
 
 function Set-AstraStartupEnabled {
