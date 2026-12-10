@@ -574,8 +574,8 @@ function Remove-AstraLeftovers {
 function Get-AstraRuntimeCatalog {
     # Match = trecho do nome no "Programas e Recursos" que indica que já está instalado
     return @(
-        @{ Id = 'Microsoft.VCRedist.2015+.x64'; Name = 'Visual C++ 2015-2022 (64 bits)'; Group = 'Visual C++'; Match = 'Visual C\+\+ 2015-20\d\d .*\(x64\)|Visual C\+\+ 2015-20\d\d .*x64'; Rec = $true }
-        @{ Id = 'Microsoft.VCRedist.2015+.x86'; Name = 'Visual C++ 2015-2022 (32 bits)'; Group = 'Visual C++'; Match = 'Visual C\+\+ 2015-20\d\d .*\(x86\)|Visual C\+\+ 2015-20\d\d .*x86'; Rec = $true }
+        @{ Id = 'Microsoft.VCRedist.2015+.x64'; Name = 'Visual C++ 2015-2022 (64 bits)'; Group = 'Visual C++'; Match = 'Visual C\+\+ (2015-20\d\d|201[5-9]|202\d) .*x64'; Rec = $true }
+        @{ Id = 'Microsoft.VCRedist.2015+.x86'; Name = 'Visual C++ 2015-2022 (32 bits)'; Group = 'Visual C++'; Match = 'Visual C\+\+ (2015-20\d\d|201[5-9]|202\d) .*x86'; Rec = $true }
         @{ Id = 'Microsoft.VCRedist.2013.x64'; Name = 'Visual C++ 2013 (64 bits)'; Group = 'Visual C++'; Match = 'Visual C\+\+ 2013 .*x64'; Rec = $true }
         @{ Id = 'Microsoft.VCRedist.2013.x86'; Name = 'Visual C++ 2013 (32 bits)'; Group = 'Visual C++'; Match = 'Visual C\+\+ 2013 .*x86'; Rec = $true }
         @{ Id = 'Microsoft.VCRedist.2012.x64'; Name = 'Visual C++ 2012 (64 bits)'; Group = 'Visual C++'; Match = 'Visual C\+\+ 2012 .*x64'; Rec = $true }
