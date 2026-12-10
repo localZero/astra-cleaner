@@ -5045,6 +5045,29 @@ function Get-AstraGpuSupportsHags {
     return $false
 }
 
+function Get-AstraBrokenInstallerCache {
+    # Programas cuja cópia do instalador em C:\Windows\Installer sumiu.
+    # Sem ela, atualizar, reparar ou remover o programa falha (erros 1612/1714).
+    $out = New-Object System.Collections.Generic.List[object]
+    try {
+        $root = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\S-1-5-18\Products', $false)
+        if (-not $root) { return @() }
+        try {
+            foreach ($code in $root.GetSubKeyNames()) {
+                $ip = $root.OpenSubKey("$code\InstallProperties", $false)
+                if (-not $ip) { continue }
+                try {
+                    $name = [string]$ip.GetValue('DisplayName')
+                    $pkg = [string]$ip.GetValue('LocalPackage')
+                    if (-not $name -or -not $pkg) { continue }
+                    if (-not (Test-Path -LiteralPath $pkg)) { $out.Add(@{ Name = $name; Package = $pkg }) }
+                } finally { $ip.Close() }
+            }
+        } finally { $root.Close() }
+    } catch { }
+    return @($out)
+}
+
 function Invoke-AstraDiagnostics {
     param([Parameter(Mandatory)]$Tweaks)
     $f = New-Object System.Collections.Generic.List[object]
@@ -5240,6 +5263,20 @@ function Invoke-AstraDiagnostics {
         'off'  { $f.Add((New-AstraFinding -Id 'antivirus' -Severity 'alta' -Title 'Proteção antivírus desligada' -Reason "Antivírus encontrado ($($av.Names)), mas a proteção em tempo real está desativada." -Action run -Target 'windowsdefender:' -ActionLabel 'Abrir Segurança')) }
         'none' { $f.Add((New-AstraFinding -Id 'antivirus' -Severity 'alta' -Title 'Nenhum antivírus encontrado' -Reason 'Nenhum antivírus está registrado no Windows.' -Action run -Target 'windowsdefender:' -ActionLabel 'Abrir Segurança')) }
     }
+
+    # ---------- Instaladores danificados (ex.: Visual C++) ----------
+    Write-AstraLog 'Diagnóstico: verificando o cache de instaladores do Windows...'
+    try {
+        $broken = @(Get-AstraBrokenInstallerCache)
+        $vc = @($broken | Where-Object { $_.Name -match 'Visual C\+\+' })
+        if ($vc.Count -gt 0) {
+            $vcNames = ($vc | ForEach-Object { $_.Name } | Select-Object -Unique) -join ', '
+            $f.Add((New-AstraFinding -Id 'vc-broken-cache' -Severity 'media' -Title 'Visual C++ com o instalador danificado' -Reason "O Windows perdeu a cópia do instalador (em C:\Windows\Installer) destes itens: $vcNames. Sem ela, atualizar ou remover falha (erros 1612/1714) e alguns jogos e programas que dependem dessa versão não abrem. Para corrigir: 1) abra o solucionador da Microsoft ""Program Install and Uninstall"" e desinstale essas entradas; 2) reinstale pelo site da Microsoft: aka.ms/vs/17/release/vc_redist.x64.exe e aka.ms/vs/17/release/vc_redist.x86.exe; 3) reinicie o PC."))
+        } elseif ($broken.Count -gt 0) {
+            $bNames = ($broken | ForEach-Object { $_.Name } | Select-Object -Unique | Select-Object -First 4) -join ', '
+            $f.Add((New-AstraFinding -Id 'broken-cache' -Severity 'baixa' -Title "$($broken.Count) programa(s) com o instalador danificado" -Reason "O Windows perdeu a cópia do instalador de: $bNames. Isso pode fazer atualizar ou remover esses programas falhar. Se algum der erro, use o solucionador ""Program Install and Uninstall"" da Microsoft para removê-lo e instale de novo."))
+        } else { $ok.Add('Cache de instaladores do Windows íntegro.') }
+    } catch { }
 
     # ---------- Configurações que prejudicam o PC ----------
     Write-AstraLog 'Diagnóstico: procurando configurações prejudiciais...'
